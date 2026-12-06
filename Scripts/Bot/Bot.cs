@@ -206,9 +206,25 @@ class Bot {
 
         Move bestMoveThisPosition = Move.NullMove;
 
-        foreach (Move move in moves) {
+        bool canReduce = depth >= 3 && !MoveHelper.IsInCheck(board, board.IsWhiteTurn);
+
+        for (int i = 0; i < moves.Count; i++) {
+            Move move = moves[i];
+            bool quiet = board.Square[move.Target].Type == Piece.None && !move.IsEnPassant && !move.IsPromotion;
+
             board.MakeMove(move);
-            int eval = -Search(board, depth - 1, -beta, -alpha, ply + 1);
+            int eval;
+            if (i == 0) {
+                eval = -Search(board, depth - 1, -beta, -alpha, ply + 1);
+            } else {
+                // Moves after the first are expected to be worse, so they are only checked against alpha (null window),
+                // and late quiet ones a level shallower (late move reductions)
+                // A move that beats alpha anyway is searched again at full depth, then with the full window
+                int reduction = canReduce && i >= 3 && quiet && !MoveHelper.IsInCheck(board, board.IsWhiteTurn) ? 1 : 0;
+                eval = -Search(board, depth - 1 - reduction, -alpha - 1, -alpha, ply + 1);
+                if (eval > alpha && reduction > 0) eval = -Search(board, depth - 1, -alpha - 1, -alpha, ply + 1);
+                if (eval > alpha && eval < beta) eval = -Search(board, depth - 1, -beta, -alpha, ply + 1);
+            }
             board.UnmakeMove(move);
 
             if (searchCancelled) return 0;
