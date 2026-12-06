@@ -176,8 +176,11 @@ class Bot {
 
         if (depth == 0) return QuiescenceSearch(board, alpha, beta); // Quiescence search
 
+        // The best move stored for this position, from a shallower search, is tried first
+        Move hashMove = TranspositionTable.TryProbe(board.ZobristKey, out HashEntry entry) ? entry.move : Move.NullMove;
+
         List<Move> moves = MoveGenerator.GenerateMoves(board);
-        Order(ref moves, board); // Improve pruning efficiency
+        Order(ref moves, board, hashMove); // Improve pruning efficiency
 
         if (moves.Count == 0) {
             if (MoveHelper.IsInCheck(board, board.IsWhiteTurn)) {
@@ -256,13 +259,14 @@ class Bot {
     }
 
     // Orders moves to improve alpha-beta efficiency
-    public static void Order(ref List<Move> moves, Board board) {
+    public static void Order(ref List<Move> moves, Board board, Move hashMove = default) {
         // Squares attacked by the opponent are the same for every move, so compute them once
         Bitboard unsafeSquares = MoveHelper.GetUnsafeSquares(board, board.IsWhiteTurn);
 
         Move[] sorted = moves.ToArray();
         int[] scores = new int[sorted.Length];
-        for (int i = 0; i < sorted.Length; i++) scores[i] = -Score(sorted[i], board, unsafeSquares);
+        for (int i = 0; i < sorted.Length; i++)
+            scores[i] = -(!hashMove.IsNull && sorted[i] == hashMove ? positiveInfinity : Score(sorted[i], board, unsafeSquares));
 
         Array.Sort(scores, sorted); // Ascending on negated scores = best move first
         moves.Clear();
