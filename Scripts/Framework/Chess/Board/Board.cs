@@ -88,6 +88,25 @@ class Board {
         ZobristKey = PastZobristKeys[^1]; // The previous position's key is already in the history
     }
 
+    // Passes the turn without moving, for null-move pruning; returns the en passant square to give back to UnmakeNullMove
+    public int MakeNullMove() {
+        int enPassantSquare = EnPassantSquare;
+        ulong key = ZobristKey ^ ZobristHashing.BlackToMoveKey ^ ZobristHashing.StateKey(this);
+        EnPassantSquare = -1;
+        SwitchTurn();
+        ZobristKey = key ^ ZobristHashing.StateKey(this);
+        System.Diagnostics.Debug.Assert(ZobristKey == ZobristHashing.CalculateZobristKey(this));
+        PastZobristKeys.Add(ZobristKey);
+        return enPassantSquare;
+    }
+
+    public void UnmakeNullMove(int enPassantSquare) {
+        SwitchTurn();
+        EnPassantSquare = enPassantSquare;
+        PastZobristKeys.RemoveAt(PastZobristKeys.Count - 1);
+        ZobristKey = PastZobristKeys[^1];
+    }
+
     public int CountZobristKeys(ulong zobristKey) {
         int count = 0;
         foreach (ulong key in PastZobristKeys) {

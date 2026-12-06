@@ -155,7 +155,9 @@ class Bot {
     }
 
     // Main minimax search with alpha-beta pruning; ply is the distance from the root
-    public static int Search(Board board, int depth, int alpha = negativeInfinity, int beta = positiveInfinity, int ply = 0) {
+    // allowNull is false right after a null move, so two passes in a row can't cancel out
+    public static int Search(Board board, int depth, int alpha = negativeInfinity, int beta = positiveInfinity, int ply = 0,
+                             bool allowNull = true) {
         bool firstCall = ply == 0;
         if (searchCancelled) return 0;
         nodes++;
@@ -175,6 +177,19 @@ class Bot {
         }
 
         if (depth == 0) return QuiescenceSearch(board, alpha, beta); // Quiescence search
+
+        // Null-move pruning: if passing the turn to a shallower search still holds beta, a real move almost surely would too
+        // Not in check (passing would be illegal), and not without pieces, where passing can beat every move (zugzwang)
+        if (allowNull && !firstCall && depth >= 3 && !IsMateScore(beta) && HasPieces(board)
+            && !MoveHelper.IsInCheck(board, board.IsWhiteTurn)) {
+            int reduction = depth > 6 ? 3 : 2;
+            int enPassantSquare = board.MakeNullMove();
+            int nullEval = -Search(board, Math.Max(depth - 1 - reduction, 0), -beta, -beta + 1, ply + 1, allowNull: false);
+            board.UnmakeNullMove(enPassantSquare);
+
+            if (searchCancelled) return 0;
+            if (nullEval >= beta) return beta;
+        }
 
         // The best move stored for this position, from a shallower search, is tried first
         Move hashMove = TranspositionTable.TryProbe(board.ZobristKey, out HashEntry entry) ? entry.move : Move.NullMove;
@@ -216,6 +231,12 @@ class Bot {
 
         TranspositionTable.RecordHash(board, depth, alpha, hashF, bestMoveThisPosition, ply);
         return alpha;
+    }
+
+    // Whether the side to move has a knight, bishop, rook or queen
+    static bool HasPieces(Board board) {
+        Bitboard pieces = board.Type[Piece.Knight] | board.Type[Piece.Bishop] | board.Type[Piece.Rook] | board.Type[Piece.Queen];
+        return !(pieces & board.Color[board.IsWhiteTurn]).IsEmpty;
     }
 
     public static bool IsMateScore(int eval) => Math.Abs(eval) > -checkmate - maxMatePly;
