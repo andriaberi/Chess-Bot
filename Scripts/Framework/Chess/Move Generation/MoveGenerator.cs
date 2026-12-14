@@ -134,7 +134,7 @@ class MoveGenerator {
             straight.ClearBit(index);
         }
 
-        // Same idea as above, but for the diagonal moves   
+        // Same idea as above, but for the diagonal moves
         while (!diagonal.IsEmpty) {
             int index = diagonal.FirstBit;
 
@@ -152,9 +152,7 @@ class MoveGenerator {
 
     public static void KingMoves(Board board, List<Move> moves) {
 
-        Bitboard kings = board.Type[Piece.King] & board.Color[board.IsWhiteTurn];
-
-        int index = kings.FirstBit;
+        int index = (board.Type[Piece.King] & board.Color[board.IsWhiteTurn]).FirstBit;
         Bitboard moveSet = Masks.KingAttacks[index];
 
         // Remove all the moves that go to the squares occupied by the same color pieces to avoid same color capturing
@@ -172,8 +170,6 @@ class MoveGenerator {
 
         MoveHelper.ExtractMoves(moves, moveSet, index);
         CastlingMoves(board, index, unsafeSquares, moves);
-
-        kings.ClearBit(index);
 
     }
 
@@ -243,7 +239,7 @@ class MoveGenerator {
     //     - Update the attack rays
     public static void GenerateAttackRays(Board board) {
         attackRays = new Bitboard(0xFFFFFFFFFFFFFFFF);
-        Bitboard temp = new Bitboard(0x0000000000000000);
+        Bitboard temp = Bitboard.Null;
         attackerIndexes.Clear();
 
         int kingIndex = (board.Type[Piece.King] & board.Color[board.IsWhiteTurn]).FirstBit;
@@ -254,23 +250,24 @@ class MoveGenerator {
         Bitboard rooks = board.Type[Piece.Rook] & board.Color[!board.IsWhiteTurn];
         Bitboard queens = board.Type[Piece.Queen] & board.Color[!board.IsWhiteTurn];
 
-        // Pawns 
+        // Pawns
+        Bitboard king = BitboardHelper.GetBitAt(kingIndex);
         if (board.IsWhiteTurn) {
-            if (!((BitboardHelper.GetBitAt(kingIndex) << 7) & pawns & ~Masks.Column[7]).IsEmpty) {
-                temp |= BitboardHelper.GetBitAt(kingIndex) << 7;
+            if (!((king << 7) & pawns & ~Masks.Column[7]).IsEmpty) {
+                temp |= king << 7;
                 attackerIndexes.Add(kingIndex + 7);
             }
-            if (!((BitboardHelper.GetBitAt(kingIndex) << 9) & pawns & ~Masks.Column[0]).IsEmpty) {
-                temp |= BitboardHelper.GetBitAt(kingIndex) << 9;
+            if (!((king << 9) & pawns & ~Masks.Column[0]).IsEmpty) {
+                temp |= king << 9;
                 attackerIndexes.Add(kingIndex + 9);
             }
         } else {
-            if (!((BitboardHelper.GetBitAt(kingIndex) >> 7) & pawns & ~Masks.Column[0]).IsEmpty) {
-                temp |= BitboardHelper.GetBitAt(kingIndex) >> 7;
+            if (!((king >> 7) & pawns & ~Masks.Column[0]).IsEmpty) {
+                temp |= king >> 7;
                 attackerIndexes.Add(kingIndex - 7);
             }
-            if (!((BitboardHelper.GetBitAt(kingIndex) >> 9) & pawns & ~Masks.Column[7]).IsEmpty) {
-                temp |= BitboardHelper.GetBitAt(kingIndex) >> 9;
+            if (!((king >> 9) & pawns & ~Masks.Column[7]).IsEmpty) {
+                temp |= king >> 9;
                 attackerIndexes.Add(kingIndex - 9);
             }
         }
@@ -290,7 +287,7 @@ class MoveGenerator {
             int index = straightAttackers.FirstBit;
             Bitboard straightAttack = MoveHelper.StraightMoves(board, index);
 
-            if (!(straightAttack & BitboardHelper.GetBitAt(kingIndex)).IsEmpty) {
+            if (!(straightAttack & king).IsEmpty) {
                 temp |= straightAttack & straightMoves;
                 temp |= BitboardHelper.GetBitAt(index);
 
@@ -308,7 +305,7 @@ class MoveGenerator {
             int index = diagonalAttackers.FirstBit;
             Bitboard diagonalAttack = MoveHelper.DiagonalMoves(board, index);
 
-            if (!(diagonalAttack & BitboardHelper.GetBitAt(kingIndex)).IsEmpty) {
+            if (!(diagonalAttack & king).IsEmpty) {
                 temp |= diagonalAttack & diagonalMoves;
                 temp |= BitboardHelper.GetBitAt(index);
 
@@ -346,11 +343,6 @@ class MoveGenerator {
         Bitboard straightMoves = MoveHelper.StraightMoves(board, kingIndex);
         Bitboard diagonalMoves = MoveHelper.DiagonalMoves(board, kingIndex);
 
-        // Step 1: Treat king as a sliding piece and generate attack rays
-        // Step 2: Check if king rays intersect with any of the enemy sliding pieces and king is not in check
-        //         If the above condition is met, the piece is pinned
-        // Step 4: Generate the pin mask for the pinned piece
-        // Step 5: Record the pinned piece and its pin mask to access it later
         while (!straightAttackers.IsEmpty) {
             int index = straightAttackers.FirstBit;
 
@@ -384,7 +376,5 @@ class MoveGenerator {
 
             diagonalAttackers.ClearBit(index);
         }
-
-        return;
     }
 }

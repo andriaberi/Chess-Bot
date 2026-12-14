@@ -35,12 +35,11 @@ class Board {
 
     public Board(string fen) {
         FenUtility.LoadFen(fen, this);
-        MovesMade = new List<Move>(); // Clearing the list of moves after resetting the game
         FirstPly = (MoveCount - 1) * 2 + (IsWhiteTurn ? 0 : 1);
         StartFen = Fen = FenUtility.ToFen(this);
 
         ZobristKey = ZobristHashing.CalculateZobristKey(this);
-        PastZobristKeys = new List<ulong> { ZobristKey }; // Initialize with the current key
+        PastZobristKeys.Add(ZobristKey);
     }
 
     public void SwitchTurn() => IsWhiteTurn = !IsWhiteTurn;
@@ -58,8 +57,7 @@ class Board {
         key ^= ZobristHashing.PieceKey(Square[captureSquare], captureSquare);
 
         if (move.IsCastling) {
-            int rookSource = move.Target + (move.Target == 62 || move.Target == 6 ? 1 : -2);
-            int rookTarget = move.Target + (move.Target == 62 || move.Target == 6 ? -1 : 1);
+            var (rookSource, rookTarget) = MoveUtility.CastlingRookSquares(move.Target);
             key ^= ZobristHashing.PieceKey(Square[rookSource], rookSource) ^ ZobristHashing.PieceKey(Square[rookSource], rookTarget);
         }
 

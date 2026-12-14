@@ -1,5 +1,3 @@
-using System.Diagnostics.Contracts;
-
 namespace Chess.API;
 
 class Coord {
@@ -10,7 +8,7 @@ class Coord {
     // (7, 7) -> 63
     public int SquareIndex => RowIndex * 8 + ColumnIndex;
 
-    public bool IsValidSquare => ColumnIndex >= 0 && ColumnIndex < 8 && RowIndex >= 0 && RowIndex < 8; //If inside the bounds
+    public bool IsValidSquare => ColumnIndex >= 0 && ColumnIndex < 8 && RowIndex >= 0 && RowIndex < 8;
     public bool IsLightColor => (ColumnIndex + RowIndex) % 2 != 0;
 
     public Coord(int rowIndex, int columnIndex) {
@@ -23,12 +21,6 @@ class Coord {
     public Coord(int squareIndex) {
         RowIndex = squareIndex >> 3;
         ColumnIndex = squareIndex & 7;
-    }
-
-    // A1 -> (0, 0)
-    // H8 -> (7, 7)
-    public static Coord FromString(string coord) {
-        return new Coord(coord[0] - 'a', coord[1] - '1');
     }
 
     // (0, 0) -> A1
@@ -56,5 +48,4 @@ class Coord {
     public static Coord operator -(Coord a, Coord b) => new(a.RowIndex - b.RowIndex, a.ColumnIndex - b.ColumnIndex);
     public static Coord operator *(Coord a, int b) => new(a.RowIndex * b, a.ColumnIndex * b);
     public static Coord operator *(int b, Coord a) => a * b;
-
 }

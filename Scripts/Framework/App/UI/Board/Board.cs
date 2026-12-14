@@ -17,16 +17,7 @@ class Board {
         desk = new Rectangle(deskX, deskY, deskSideLength, deskSideLength);
 
         squares = new Square[64];
-        for (int i = 0; i < 64; i++) {
-            squares[i] = new Square(new Coord(i));
-        }
-
-        lastMove = Move.NullMove; // When the game is started, there is no last move
         Clear();
-    }
-
-    public void SetColor(int index, Color color) {
-        squares[index].SetColor(color);
     }
 
     public void HighlightSquare(int index) {
@@ -45,8 +36,8 @@ class Board {
         Clear();
     }
 
+    // Whether the square is highlighted as a legal move
     public bool IsValidToMove(int index) {
-        // Check if the square is highlighted as a legal move
         return squares[index].Color.Equals(Theme.LegalLight) || squares[index].Color.Equals(Theme.LegalDark);
     }
 

@@ -14,14 +14,6 @@ class BoardHelper {
         return squareIndex >> 0b00000011;
     }
 
-    public static int DiagonalIndex(int squareIndex) {
-        return RowIndex(squareIndex) - ColumnIndex(squareIndex) + 7;
-    }
-
-    public static int AntiDiagonalIndex(int squareIndex) {
-        return RowIndex(squareIndex) + ColumnIndex(squareIndex);
-    }
-
     public static int IndexFromCoord(int rowIndex, int columnIndex) {
         return columnIndex * 8 + rowIndex;
     }
@@ -33,14 +25,6 @@ class BoardHelper {
 
     public static Coord CoordFromIndex(int squareIndex) {
         return new Coord(RowIndex(squareIndex), ColumnIndex(squareIndex));
-    }
-
-    public static bool LightSquare(int rowIndex, int columnIndex) {
-        return (rowIndex + columnIndex) % 2 != 0;
-    }
-
-    public static bool LightSquare(int squareIndex) {
-        return LightSquare(RowIndex(squareIndex), ColumnIndex(squareIndex));
     }
 
     public static string SquareNameFromCoordinate(int rowIndex, int columnIndex) {
@@ -62,6 +46,4 @@ class BoardHelper {
         int columnIndex = columnNames.IndexOf(columnName);
         return IndexFromCoord(rowIndex, columnIndex);
     }
-
-    public static bool IsValidCoordinate(int x, int y) => x >= 0 && x < 8 && y >= 0 && y < 8;
 }

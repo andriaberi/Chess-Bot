@@ -7,6 +7,20 @@ class MoveUtility {
     readonly record struct UndoState(Piece KilledPiece, int CastlingRights, int EnPassantSquare, int HalfMoveClock);
     static List<UndoState> history = new List<UndoState>();
 
+    // Where the rook moves from and to when the king castles onto kingTarget
+    public static (int Source, int Target) CastlingRookSquares(int kingTarget) {
+        bool kingSide = kingTarget == 62 || kingTarget == 6;
+        return kingSide ? (kingTarget + 1, kingTarget - 1) : (kingTarget - 2, kingTarget + 1);
+    }
+
+    // Castling rights left once the rook on this corner square moves or is captured
+    static int RookCornerMask(int square) => square switch {
+        0 => 0b1011,
+        7 => 0b0111,
+        56 => 0b1110,
+        63 => 0b1101,
+        _ => 0b1111
+    };
 
     public static void MakeMove(Board board, Move move) {
         history.Add(new UndoState(board.Square[move.Target], board.CastlingRights, board.EnPassantSquare, board.HalfMoveClock));
@@ -46,26 +60,8 @@ class MoveUtility {
         board.Square[move.Target] = board.Square[move.Source];
         board.Square[move.Source] = new Piece(Piece.None);
 
-        // Promotion
-        bool isPromoting = false;
-        Piece promotingTo = new Piece(Piece.None);
-
-        if (move.Flag == Move.QueenPromotion) {
-            isPromoting = true;
-            promotingTo = new Piece(Piece.Queen, board.IsWhiteTurn ? Piece.White : Piece.Black);
-        } else if (move.Flag == Move.BishopPromotion) {
-            isPromoting = true;
-            promotingTo = new Piece(Piece.Bishop, board.IsWhiteTurn ? Piece.White : Piece.Black);
-        } else if (move.Flag == Move.KnightPromotion) {
-            isPromoting = true;
-            promotingTo = new Piece(Piece.Knight, board.IsWhiteTurn ? Piece.White : Piece.Black);
-        } else if (move.Flag == Move.RookPromotion) {
-            isPromoting = true;
-            promotingTo = new Piece(Piece.Rook, board.IsWhiteTurn ? Piece.White : Piece.Black);
-        }
-
-        // If promoting, update bitboards and square array
-        if (isPromoting) {
+        if (move.IsPromotion) {
+            Piece promotingTo = new Piece(move.PromotingTo, board.IsWhiteTurn ? Piece.White : Piece.Black);
             board.Type[promotingTo.Type].SetBit(move.Target);
             board.Type[Piece.Pawn].ClearBit(move.Target);
 
@@ -74,8 +70,7 @@ class MoveUtility {
 
         // Castling
         if (move.Flag == Move.Castling) {
-            int rookSource = move.Target + (move.Target == 62 || move.Target == 6 ? 1 : -2);
-            int rookTarget = move.Target + (move.Target == 62 || move.Target == 6 ? -1 : 1);
+            var (rookSource, rookTarget) = CastlingRookSquares(move.Target);
 
             // Update rook bitboard
             board.Type[Piece.Rook].ClearBit(rookSource);
@@ -114,30 +109,9 @@ class MoveUtility {
             board.CastlingRights &= board.IsWhiteTurn ? 0b0011 : 0b1100;
         }
 
-        // If rook either moves of gets captured, update castling rights
-        if (sourcePiece.Type == Piece.Rook) {
-            if (move.Source == 0) {
-                board.CastlingRights &= 0b1011;
-            } else if (move.Source == 7) {
-                board.CastlingRights &= 0b0111;
-            } else if (move.Source == 56) {
-                board.CastlingRights &= 0b1110;
-            } else if (move.Source == 63) {
-                board.CastlingRights &= 0b1101;
-            }
-        }
-
-        if (targetPiece.Type == Piece.Rook) {
-            if (move.Target == 0) {
-                board.CastlingRights &= 0b1011;
-            } else if (move.Target == 7) {
-                board.CastlingRights &= 0b0111;
-            } else if (move.Target == 56) {
-                board.CastlingRights &= 0b1110;
-            } else if (move.Target == 63) {
-                board.CastlingRights &= 0b1101;
-            }
-        }
+        // If a rook moves from or is captured on its corner, that side can't castle there any more
+        if (sourcePiece.Type == Piece.Rook) board.CastlingRights &= RookCornerMask(move.Source);
+        if (targetPiece.Type == Piece.Rook) board.CastlingRights &= RookCornerMask(move.Target);
     }
 
     public static void UnmakeMove(Board board, Move move) {
@@ -165,8 +139,7 @@ class MoveUtility {
 
         // Undo castling
         if (move.Flag == Move.Castling) {
-            int rookSource = move.Target + (move.Target == 62 || move.Target == 6 ? 1 : -2);
-            int rookTarget = move.Target + (move.Target == 62 || move.Target == 6 ? -1 : 1);
+            var (rookSource, rookTarget) = CastlingRookSquares(move.Target);
 
             // Restore rook bitboard
             board.Type[Piece.Rook].SetBit(rookSource);
@@ -182,16 +155,9 @@ class MoveUtility {
         }
 
         // Undo promotion
-        if (move.Flag == Move.QueenPromotion || move.Flag == Move.BishopPromotion || move.Flag == Move.KnightPromotion || move.Flag == Move.RookPromotion) {
-            int promotingToType;
-
-            if (move.Flag == Move.QueenPromotion) promotingToType = Piece.Queen;
-            else if (move.Flag == Move.RookPromotion) promotingToType = Piece.Rook;
-            else if (move.Flag == Move.BishopPromotion) promotingToType = Piece.Bishop;
-            else promotingToType = Piece.Knight;
-
+        if (move.IsPromotion) {
             // Restore bitboards
-            board.Type[promotingToType].ClearBit(move.Source);
+            board.Type[move.PromotingTo].ClearBit(move.Source);
             board.Type[Piece.Pawn].SetBit(move.Source);
 
             // Restore square array

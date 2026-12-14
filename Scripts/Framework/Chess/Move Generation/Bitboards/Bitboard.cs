@@ -38,25 +38,6 @@ struct Bitboard {
 
     public static readonly Bitboard Null = new Bitboard(0);
 
-    // Reverses bitboard
-    // 100101011101010 -> 010101110101001
-    public Bitboard Reverse() {
-        ulong value = this.Value;
-
-        value = (value & 0x5555555555555555) << 1 | (value >> 1) & 0x5555555555555555;
-        value = (value & 0x3333333333333333) << 2 | (value >> 2) & 0x3333333333333333;
-        value = (value & 0x0f0f0f0f0f0f0f0f) << 4 | (value >> 4) & 0x0f0f0f0f0f0f0f0f;
-        value = (value & 0x00ff00ff00ff00ff) << 8 | (value >> 8) & 0x00ff00ff00ff00ff;
-        value = (value & 0x0000ffff0000ffff) << 16 | (value >> 16) & 0x0000ffff0000ffff;
-        value = (value & 0x00000000ffffffff) << 32 | (value >> 32) & 0x00000000ffffffff;
-
-        return new Bitboard(value);
-    }
-
-    // Good for testing purposes
-    // 13 -> 1101
-    public string Binary => Convert.ToString((long) Value, 2).PadLeft(64, '0');
-
     // Counts the number of bits that are set to 1
     // 100101011101010 -> 8
     public int Count() => BitOperations.PopCount(Value);

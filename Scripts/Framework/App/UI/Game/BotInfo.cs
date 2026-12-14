@@ -30,7 +30,8 @@ class BotInfo {
         bool searched = info != null && !info.FromBook;
 
         // While thinking, time is shown live rather than as of the last completed depth
-        double seconds = info == null ? 0 : info.Thinking ? (DateTime.Now - info.StartedAt).TotalSeconds : info.Seconds;
+        double seconds = 0;
+        if (info != null) seconds = info.Thinking ? (DateTime.Now - info.StartedAt).TotalSeconds : info.Seconds;
 
         (string Label, string Value)[] rows = {
             ("Depth", searched && info!.Depth > 0 ? info.Depth.ToString() : "-"),

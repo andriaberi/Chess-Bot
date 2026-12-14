@@ -81,20 +81,6 @@ class UIHelper {
         Raylib.DrawTextEx(font, text, new Vector2(centerX - size.X / 2, y), fontSize, 1, color);
     }
 
-    public static string GetPieceName(API.Piece piece) {
-        if (piece.IsKing) return "King";
-        if (piece.IsQueen) return "Queen";
-        if (piece.IsRook) return "Rook";
-        if (piece.IsBishop) return "Bishop";
-        if (piece.IsKnight) return "Knight";
-        if (piece.IsPawn) return "Pawn";
-        return "";
-    }
-
-    public static string GetPieceColor(API.Piece piece) {
-        return piece.IsWhite ? "White" : "Black";
-    }
-
     // Piece sprites are much larger than they are drawn, so they get mipmaps: plain bilinear filtering
     // samples too few of the sprite's pixels when shrinking it that far, which leaves the pieces grainy
     // Each sprite is loaded once and shared by every piece drawn with it
@@ -112,8 +98,17 @@ class UIHelper {
         return texture;
     }
 
-    // Get an image url corresponding to the piece
+    // Sprites are stored as <color>/<piece>.png
     public static string GetImageNameByPiece(API.Piece piece) {
-        return GetPieceColor(piece) + "/" + GetPieceName(piece) + ".png";
+        string name = piece.Type switch {
+            API.Piece.King => "King",
+            API.Piece.Queen => "Queen",
+            API.Piece.Rook => "Rook",
+            API.Piece.Bishop => "Bishop",
+            API.Piece.Knight => "Knight",
+            API.Piece.Pawn => "Pawn",
+            _ => ""
+        };
+        return (piece.IsWhite ? "White" : "Black") + "/" + name + ".png";
     }
 }

@@ -8,27 +8,31 @@ class OpeningBook {
     // Opening book is a collection of grandmaster games' opening moves
     // Recorded moves are used to determine the matching positions and the next move to make
     // If there is a multiple matching position, a random move is selected
-    private List<List<Move>> book = new List<List<Move>>();
+    private const string TextPath = "Resources/Openings/Books.txt";
+    private const string BinaryPath = "Resources/Openings/Books.bin";
 
+    private readonly List<List<Move>> book = new List<List<Move>>();
+
+    // The binary book is built from the text one the first time it is needed
     public OpeningBook() {
-        using (FileStream fs = File.OpenRead("Resources/Openings/Books.bin"))
-        using (BinaryReader br = new BinaryReader(fs)) {
-            int openingCount = br.ReadInt32();
-            for (int i = 0; i < openingCount; i++) {
-                int moveCount = br.ReadInt32();
-                List<Move> opening = new List<Move>();
-                for (int j = 0; j < moveCount; j++) {
-                    int source = br.ReadInt32();
-                    int target = br.ReadInt32();
-                    ushort flag = br.ReadUInt16();
-                    opening.Add(new Move(source, target, flag));
-                }
-                book.Add(opening);
+        if (!File.Exists(BinaryPath)) GenerateBinaryOpeningBook(TextPath, BinaryPath);
+
+        using FileStream fs = File.OpenRead(BinaryPath);
+        using BinaryReader br = new BinaryReader(fs);
+        int openingCount = br.ReadInt32();
+        for (int i = 0; i < openingCount; i++) {
+            int moveCount = br.ReadInt32();
+            List<Move> opening = new List<Move>();
+            for (int j = 0; j < moveCount; j++) {
+                int source = br.ReadInt32();
+                int target = br.ReadInt32();
+                ushort flag = br.ReadUInt16();
+                opening.Add(new Move(source, target, flag));
             }
+            book.Add(opening);
         }
     }
 
-    // Run this once to generate the .bin file
     public static void GenerateBinaryOpeningBook(string inputPath, string outputPath) {
         var openings = File.ReadAllLines(inputPath);
         using var fs = File.Create(outputPath);
@@ -61,29 +65,17 @@ class OpeningBook {
         }
     }
 
-
-
     // Gets random move from the possible opening positions
     public Move GetMove(List<Move> movesMade) {
-        Random rnd = new Random();
         List<Move> possibleMoves = new List<Move>();
 
         foreach (List<Move> moves in book) {
-            if (moves.Count <= movesMade.Count) continue; // If there is less moves in the opening than the moves made, skip
-
-            bool match = true;
-            for (int i = 0; i < movesMade.Count; i++) {
-                if (!moves[i].Equals(movesMade[i])) {
-                    // Position was not matched
-                    match = false;
-                    break;
-                }
+            if (moves.Count > movesMade.Count && moves.Take(movesMade.Count).SequenceEqual(movesMade)) {
+                possibleMoves.Add(moves[movesMade.Count]);
             }
-
-            if (match) possibleMoves.Add(moves[movesMade.Count]);
         }
 
         if (possibleMoves.Count == 0) return Move.NullMove;
-        return possibleMoves[rnd.Next(possibleMoves.Count)];
+        return possibleMoves[new Random().Next(possibleMoves.Count)];
     }
 }

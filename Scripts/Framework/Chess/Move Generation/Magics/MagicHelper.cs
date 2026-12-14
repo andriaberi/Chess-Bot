@@ -28,21 +28,18 @@ static class MagicHelper {
         return blockerBitboards;
     }
 
+    static Coord[] Directions(bool ortho) => ortho ? [Coord.North, Coord.South, Coord.East, Coord.West] :
+                                                     [Coord.NorthEast, Coord.NorthWest, Coord.SouthEast, Coord.SouthWest];
 
+    // Squares a slider can be blocked on: its rays, without the board edge at the end of each
     public static Bitboard CreateMovementMask(int squareIndex, bool ortho) {
         Bitboard mask = Bitboard.Null;
-        Coord[] directions = ortho ? [Coord.North, Coord.South, Coord.East, Coord.West] :
-                                     [Coord.NorthEast, Coord.NorthWest, Coord.SouthEast, Coord.SouthWest];
         Coord startCoord = new Coord(squareIndex);
 
-        foreach (Coord dir in directions) {
+        foreach (Coord dir in Directions(ortho)) {
             for (int dst = 1; dst < 8; dst++) {
-                Coord coord = startCoord + dir * dst;
-                Coord nextCoord = startCoord + dir * (dst + 1);
-
-                if (nextCoord.IsValidSquare) {
-                    mask.SetBit(coord.SquareIndex);
-                } else { break; }
+                if (!(startCoord + dir * (dst + 1)).IsValidSquare) break;
+                mask.SetBit((startCoord + dir * dst).SquareIndex);
             }
         }
 
@@ -51,23 +48,16 @@ static class MagicHelper {
 
     public static Bitboard LegalMoveBitboardFromBlockers(int startSquare, Bitboard blockerBitboard, bool ortho) {
         Bitboard bitboard = Bitboard.Null;
-
-        Coord[] directions = ortho ? [Coord.North, Coord.South, Coord.East, Coord.West] :
-                                     [Coord.NorthEast, Coord.NorthWest, Coord.SouthEast, Coord.SouthWest];
         Coord startCoord = new Coord(startSquare);
 
-        foreach (Coord dir in directions) {
+        // Each ray includes the first blocker, as it may be captured
+        foreach (Coord dir in Directions(ortho)) {
             for (int dst = 1; dst < 8; dst++) {
                 Coord coord = startCoord + dir * dst;
+                if (!coord.IsValidSquare) break;
 
-                if (coord.IsValidSquare) {
-                    bitboard.SetBit(coord.SquareIndex);
-                    if (blockerBitboard.Contains(coord.SquareIndex)) {
-                        // If there is a blocker, we stop adding squares in this direction
-                        // and we do not add the blocker square itself to the bitboard
-                        break;
-                    }
-                } else { break; }
+                bitboard.SetBit(coord.SquareIndex);
+                if (blockerBitboard.Contains(coord.SquareIndex)) break;
             }
         }
 

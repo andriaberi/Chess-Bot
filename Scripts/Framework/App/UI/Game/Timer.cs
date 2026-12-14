@@ -10,9 +10,9 @@ class Timer {
     private DateTime prevUpdate = DateTime.Now;
 
     private readonly bool isWhite;
-    private readonly Font font = UIHelper.LoadFont(52);
-
     private const int FontSize = 52;
+    private readonly Font font = UIHelper.LoadFont(FontSize);
+
     private const int RectWidth = 200;
     private const int RectHeight = 48;
 
@@ -54,10 +54,8 @@ class Timer {
     public void Render() {
         // The side whose pieces start at the top of the board has its clock above it
         bool isOnTop = isWhite != Settings.FromWhitesView;
-        bool active = isRunning;
-
-        Color rectColor = GetColor(active, isWhite, true);
-        Color textColor = GetColor(active, isWhite, false);
+        Color rectColor = GetColor(isRunning, isWhite, true);
+        Color textColor = GetColor(isRunning, isWhite, false);
 
         int x = Settings.BoardMarginLeft + 8 * Settings.SquareSideLength - RectWidth;
         int y = (isOnTop ? UIHelper.TopBarCenterY : UIHelper.BottomBarCenterY) - RectHeight / 2;
@@ -80,15 +78,10 @@ class Timer {
             : $"{d / 600:D2}:{(d / 10) % 60:D2}";
     }
 
+    // White's clock is light with dark text, black's the other way around
     private static Color GetColor(bool active, bool white, bool isRect) {
-        if (active) {
-            return white
-                ? (isRect ? Theme.TimerColorLightActive : Theme.TimerColorDarkActive)
-                : (isRect ? Theme.TimerColorDarkActive : Theme.TimerColorLightActive);
-        } else {
-            return white
-                ? (isRect ? Theme.TimerColorLightDisabled : Theme.TimerColorDarkDisabled)
-                : (isRect ? Theme.TimerColorDarkDisabled : Theme.TimerColorLightDisabled);
-        }
+        bool light = white == isRect;
+        if (active) return light ? Theme.TimerColorLightActive : Theme.TimerColorDarkActive;
+        return light ? Theme.TimerColorLightDisabled : Theme.TimerColorDarkDisabled;
     }
 }

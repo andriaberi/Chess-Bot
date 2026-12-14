@@ -1,7 +1,5 @@
 namespace Chess.Bot;
 
-using System.Net;
-using System.Runtime.CompilerServices;
 using Chess.API;
 using Chess.ChessEngine;
 
@@ -75,7 +73,6 @@ class Bot {
         SearchInfo info = new SearchInfo(Move.NullMove, 0, 0, 0, 0, 0, timeLimitSeconds, DateTime.Now, Thinking: true);
         LastSearch = info;
 
-        // Iterative deepening loop
         for (int depth = 1; depth <= maxDepth; depth++) {
             if (searchCancelled) break;
 
@@ -176,7 +173,7 @@ class Bot {
             return val.Value;
         }
 
-        if (depth == 0) return QuiescenceSearch(board, alpha, beta); // Quiescence search
+        if (depth == 0) return QuiescenceSearch(board, alpha, beta);
 
         // Null-move pruning: if passing the turn to a shallower search still holds beta, a real move almost surely would too
         // Not in check (passing would be illegal), and not without pieces, where passing can beat every move (zugzwang)
@@ -195,7 +192,7 @@ class Bot {
         Move hashMove = TranspositionTable.TryProbe(board.ZobristKey, out HashEntry entry) ? entry.move : Move.NullMove;
 
         List<Move> moves = MoveGenerator.GenerateMoves(board);
-        Order(ref moves, board, hashMove); // Improve pruning efficiency
+        Order(moves, board, hashMove);
 
         if (moves.Count == 0) {
             if (MoveHelper.IsInCheck(board, board.IsWhiteTurn)) {
@@ -230,13 +227,11 @@ class Bot {
             if (searchCancelled) return 0;
 
             if (eval >= beta) {
-                // Move too good, opponent will not allow it
                 TranspositionTable.RecordHash(board, depth, beta, HashFlag.BETA, move, ply);
                 return beta;
             }
 
             if (eval > alpha) {
-                // Best score so far
                 hashF = HashFlag.EXACT;
                 alpha = eval;
                 bestMoveThisPosition = move;
@@ -279,7 +274,7 @@ class Bot {
         alpha = Math.Max(alpha, eval);
 
         List<Move> moves = MoveGenerator.GenerateCaptureMoves(board);
-        Order(ref moves, board);
+        Order(moves, board);
 
         foreach (Move move in moves) {
             board.MakeMove(move);
@@ -296,7 +291,7 @@ class Bot {
     }
 
     // Orders moves to improve alpha-beta efficiency
-    public static void Order(ref List<Move> moves, Board board, Move hashMove = default) {
+    public static void Order(List<Move> moves, Board board, Move hashMove = default) {
         // Squares attacked by the opponent are the same for every move, so compute them once
         Bitboard unsafeSquares = MoveHelper.GetUnsafeSquares(board, board.IsWhiteTurn);
 
@@ -336,28 +331,26 @@ class Bot {
 
     // Dynamic time allocation based on game phase and time left
     public static double GetThinkTime(Board board, double timeLeft) {
-        const double minTime = 0.05;  // Minimum think time per move
-        const double maxTime = 3.0;   // Maximum think time per move
+        const double minTime = 0.05;
+        const double maxTime = 3.0;
 
         int pieceCount = 0;
         foreach (var square in board.Square) {
             if (square.Type != Piece.None) pieceCount++;
         }
 
-        bool isOpening = pieceCount > 24;
-        bool isEndgame = pieceCount < 12;
-        int estimatedMovesRemaining = isEndgame ? 20 : (isOpening ? 40 : 30);
+        int estimatedMovesRemaining = 30;
+        if (pieceCount < 12) estimatedMovesRemaining = 20;
+        else if (pieceCount > 24) estimatedMovesRemaining = 40;
 
-        double baseTime = timeLeft / estimatedMovesRemaining;
+        double flexibilityMultiplier = 1.0;
+        if (timeLeft > 60) flexibilityMultiplier = 1.5;
+        else if (timeLeft < 10) flexibilityMultiplier = 0.5;
 
-        double flexibilityMultiplier = timeLeft > 60 ? 1.5 : (timeLeft < 10 ? 0.5 : 1.0);
-
-        double thinkTime = baseTime * flexibilityMultiplier;
+        double thinkTime = timeLeft / estimatedMovesRemaining * flexibilityMultiplier;
 
         // Divide by 10 to preserve a buffer for future moves
-        thinkTime = Math.Clamp(thinkTime / 10, minTime, maxTime);
-
-        return thinkTime;
+        return Math.Clamp(thinkTime / 10, minTime, maxTime);
     }
 }
 

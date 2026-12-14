@@ -140,8 +140,7 @@ class Position {
         // Castle
         if (board.Square[move.Source].IsKing && Math.Abs(move.Source - move.Target) == 2) {
             move = new Move(move.Source, move.Target, Move.Castling);
-            int rookSource = move.Target + (move.Target == 62 || move.Target == 6 ? 1 : -2);
-            int rookTarget = move.Target + (move.Target == 62 || move.Target == 6 ? -1 : 1);
+            var (rookSource, rookTarget) = ChessEngine.MoveUtility.CastlingRookSquares(move.Target);
 
             int rookIndex = pieces.FindIndex(p => p.Coord.SquareIndex == rookSource);
             pieces[rookIndex].Coord = new Coord(rookTarget);
@@ -236,8 +235,8 @@ class Position {
         int index = pieces.FindIndex(p => p.Coord.SquareIndex == move.Source);
 
         // Remove killed piece
-        if (pieces.FindIndex(p => p.Coord.SquareIndex == move.Target) != -1) {
-            int targetIndex = pieces.FindIndex(p => p.Coord.SquareIndex == move.Target);
+        int targetIndex = pieces.FindIndex(p => p.Coord.SquareIndex == move.Target);
+        if (targetIndex != -1) {
             pieces.RemoveAt(targetIndex);
             if (index > targetIndex) index--;
         }
@@ -251,9 +250,7 @@ class Position {
         // Castle
         // Move the rook to the other side of the king
         if (move.Flag == Move.Castling) {
-            int rookSource = move.Target + (move.Target == 62 || move.Target == 6 ? 1 : -2);
-            int rookTarget = move.Target + (move.Target == 62 || move.Target == 6 ? -1 : 1);
-
+            var (rookSource, rookTarget) = ChessEngine.MoveUtility.CastlingRookSquares(move.Target);
             int rookIndex = pieces.FindIndex(p => p.Coord.SquareIndex == rookSource);
 
             pieces[rookIndex].Coord = new Coord(rookTarget);
@@ -264,8 +261,7 @@ class Position {
         // Remove the piece that was killed
         if (move.Flag == Move.EnPassant) {
             int target = board.IsWhiteTurn ? move.Target - 8 : move.Target + 8;
-            index = pieces.FindIndex(p => p.Coord.SquareIndex == target);
-            pieces.RemoveAt(index);
+            pieces.RemoveAt(pieces.FindIndex(p => p.Coord.SquareIndex == target));
         }
 
         PlaySound(move, board);
@@ -293,15 +289,14 @@ class Position {
     }
 
     private void PlaySound(Move move, ChessEngine.Board board) {
-        bool soundPlayed = false;
-
         board.MakeMove(move);
-        if (Arbiter.Status(board) != "") { soundPlayed = true; SoundManager.Play("Game-Over"); } else if (ChessEngine.MoveHelper.IsInCheck(board, true) || ChessEngine.MoveHelper.IsInCheck(board, false)) { soundPlayed = true; SoundManager.Play("Check"); }
+        bool gameOver = Arbiter.Status(board) != "";
+        bool check = !gameOver && (ChessEngine.MoveHelper.IsInCheck(board, true) || ChessEngine.MoveHelper.IsInCheck(board, false));
         board.UnmakeMove(move);
 
-        if (soundPlayed) return;
-
-        if (board.Square[move.Target].Type != API.Piece.None) SoundManager.Play("Capture");
+        if (gameOver) SoundManager.Play("Game-Over");
+        else if (check) SoundManager.Play("Check");
+        else if (board.Square[move.Target].Type != API.Piece.None) SoundManager.Play("Capture");
         else if (move.IsPromotion) SoundManager.Play("Promotion");
         else if (move.IsCastling) SoundManager.Play("Castle");
         else SoundManager.Play("Move");
@@ -309,11 +304,10 @@ class Position {
 
     // Special case that needs to be handled separately due to the bug before
     public void AnimatePromotion(ChessEngine.Board board) {
-        if (board.MovesMade.Count == 0) return;
-        if (!board.MovesMade[board.MovesMade.Count - 1].IsPromotion) return;
+        Move move = board.LastMove;
+        if (!move.IsPromotion) return;
         if (promotionLastChecked == board.MovesMade.Count) return;
 
-        Move move = board.MovesMade[board.MovesMade.Count - 1];
         int color = board.IsWhiteTurn ? API.Piece.Black : API.Piece.White;
         int index = pieces.FindIndex(piece => piece.Coord == new Coord(move.Target));
 

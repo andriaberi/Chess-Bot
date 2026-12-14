@@ -6,17 +6,14 @@ using Raylib_cs;
 using System.Numerics;
 
 class Coords {
-    private static string rowNames = Settings.FromWhitesView ? "87654321" : "12345678";
-    private static string colNames = Settings.FromWhitesView ? "ABCDEFGH" : "HGFEDCBA";
-
-    private static int offset = 5;
-    private static int fontSize = 28; // Change this if you want to adjust the font size
+    private const int offset = 5;
+    private const int fontSize = 28;
 
     private Font font = UIHelper.LoadFont(fontSize);
 
     public void Render() {
-        rowNames = Settings.FromWhitesView ? "87654321" : "12345678";
-        colNames = Settings.FromWhitesView ? "ABCDEFGH" : "HGFEDCBA";
+        string rowNames = Settings.FromWhitesView ? "87654321" : "12345678";
+        string colNames = Settings.FromWhitesView ? "ABCDEFGH" : "HGFEDCBA";
 
         for (int i = 0; i < 8; i++) {
             // Find the i-th square in the bottommost row from the rendering perspective and get its screen coordinates

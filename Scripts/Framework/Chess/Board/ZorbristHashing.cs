@@ -8,7 +8,7 @@ class ZobristHashing {
     // This allows for fast comparison of positions and is used in transposition tables
     public static ulong CalculateZobristKey(Board board) {
         ulong key = 0;
-        if (!board.IsWhiteTurn) key ^= blackToMoveKey; // XOR with the key for black to move
+        if (!board.IsWhiteTurn) key ^= blackToMoveKey;
         for (int i = 0; i < 64; i++) {
             key ^= PieceKey(board.Square[i], i);
         }
@@ -44,8 +44,8 @@ class ZobristHashing {
 
     public static ulong BlackToMoveKey => blackToMoveKey;
 
-    private static readonly ulong[,] ZobristTable = new ulong[64, 12]; // 64 squares, 12 piece types (6 colors * 2 types)
-    private static readonly ulong blackToMoveKey = 0x1UL; // Unique key for black to move
+    private static readonly ulong[,] ZobristTable = new ulong[64, 12]; // 64 squares, 6 piece types for each of 2 colors
+    private static readonly ulong blackToMoveKey;
     private static readonly ulong[] castlingKeys = new ulong[16]; // One per combination of the 4 castling rights
     private static readonly ulong[] enPassantFileKeys = new ulong[8];
 

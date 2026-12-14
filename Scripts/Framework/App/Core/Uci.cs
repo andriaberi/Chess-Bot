@@ -161,13 +161,7 @@ class Uci {
         return $"info depth {info.Depth} score {score} nodes {info.Nodes} nps {nps} time {(long) (info.Seconds * 1000)} pv {line}".TrimEnd();
     }
 
-    private OpeningBook Book() {
-        if (openingBook != null) return openingBook;
-        if (!File.Exists("Resources/Openings/Books.bin")) {
-            OpeningBook.GenerateBinaryOpeningBook("Resources/Openings/Books.txt", "Resources/Openings/Books.bin");
-        }
-        return openingBook = new OpeningBook();
-    }
+    private OpeningBook Book() => openingBook ??= new OpeningBook();
 
     // Stops a running search and waits for it to report its move, so searches never overlap on the engine's shared state
     private void StopSearch() {

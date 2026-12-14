@@ -8,13 +8,6 @@ class Square {
     public Coord Coord;
     public Color Color;
 
-    // Custom color is set
-    public Square(Coord coord, Color color) {
-        this.Coord = coord;
-        this.Color = color;
-    }
-
-    // Default color is set based on the square's position
     public Square(Coord coord) {
         this.Coord = coord;
         Color = coord.IsLightColor ? Theme.LightCol : Theme.DarkCol;

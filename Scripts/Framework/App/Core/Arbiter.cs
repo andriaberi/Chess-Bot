@@ -4,23 +4,11 @@ using Chess.API;
 using Chess.ChessEngine;
 
 class Arbiter {
-    public static bool IsCheckmate(Board board) {
-        // Two requirements for checkmate:
-        // 1. The king is in check
-        // 2. There are no legal moves to get out of check
-        if (!MoveHelper.IsInCheck(board, board.IsWhiteTurn)) return false;
-        if (MoveGenerator.GenerateMoves(board).Count > 0) return false;
-        return true;
-    }
+    public static bool IsCheckmate(Board board) =>
+        MoveHelper.IsInCheck(board, board.IsWhiteTurn) && MoveGenerator.GenerateMoves(board).Count == 0;
 
-    public static bool IsStalemate(Board board) {
-        // Two requirements for stalemate:
-        // 1. The king is not in check
-        // 2. There are no legal moves
-        if (MoveHelper.IsInCheck(board, board.IsWhiteTurn)) return false;
-        if (MoveGenerator.GenerateMoves(board).Count > 0) return false;
-        return true;
-    }
+    public static bool IsStalemate(Board board) =>
+        !MoveHelper.IsInCheck(board, board.IsWhiteTurn) && MoveGenerator.GenerateMoves(board).Count == 0;
 
     public static bool IsDraw(Board board) => DrawReason(board) != "";
 
@@ -64,8 +52,8 @@ class Arbiter {
         if (IsCheckmate(board)) return "Checkmate";
         if (IsStalemate(board)) return "Stalemate";
         if (IsDraw(board)) return "Draw";
-        if (whiteTime != null && whiteTime == 0) return HasOnlyKing(board, false) ? "Draw" : "Time Out";
-        if (blackTime != null && blackTime == 0) return HasOnlyKing(board, true) ? "Draw" : "Time Out";
+        if (whiteTime == 0) return HasOnlyKing(board, false) ? "Draw" : "Time Out";
+        if (blackTime == 0) return HasOnlyKing(board, true) ? "Draw" : "Time Out";
 
         return "";
     }

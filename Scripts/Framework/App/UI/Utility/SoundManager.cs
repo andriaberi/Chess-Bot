@@ -3,29 +3,14 @@ namespace Chess.UI;
 using Raylib_cs;
 
 class SoundManager {
-    public static Sound capture = Raylib.LoadSound("Resources/Sounds/Capture.mp3");
-    public static Sound castle = Raylib.LoadSound("Resources/Sounds/Castle.mp3");
-    public static Sound check = Raylib.LoadSound("Resources/Sounds/Check.mp3");
-    public static Sound gameOver = Raylib.LoadSound("Resources/Sounds/Game-Over.mp3");
-    public static Sound move = Raylib.LoadSound("Resources/Sounds/Move.mp3");
-    public static Sound promotion = Raylib.LoadSound("Resources/Sounds/Promote.mp3");
-    public static Sound illegal = Raylib.LoadSound("Resources/Sounds/Illegal.mp3");
-
-    private static Dictionary<string, Sound> sounds = new Dictionary<string, Sound>{
-        {"capture", capture},
-        {"castle", castle},
-        {"check", check},
-        {"game-over", gameOver},
-        {"move", move},
-        {"promotion", promotion},
-        {"illegal", illegal},
-        {"Capture", capture},
-        {"Castle", castle},
-        {"Check", check},
-        {"Game-Over", gameOver},
-        {"Move", move},
-        {"Promotion", promotion},
-        {"Illegal", illegal},
+    private static readonly Dictionary<string, Sound> sounds = new() {
+        { "Capture", Raylib.LoadSound("Resources/Sounds/Capture.mp3") },
+        { "Castle", Raylib.LoadSound("Resources/Sounds/Castle.mp3") },
+        { "Check", Raylib.LoadSound("Resources/Sounds/Check.mp3") },
+        { "Game-Over", Raylib.LoadSound("Resources/Sounds/Game-Over.mp3") },
+        { "Move", Raylib.LoadSound("Resources/Sounds/Move.mp3") },
+        { "Promotion", Raylib.LoadSound("Resources/Sounds/Promote.mp3") },
+        { "Illegal", Raylib.LoadSound("Resources/Sounds/Illegal.mp3") },
     };
 
     public static void Play(string sound) {

@@ -3,25 +3,11 @@ namespace Chess.ChessEngine;
 using Chess.API;
 
 class MoveHelper {
-    // Step 1: Isolate the current row where the rook is located.
-    // We'll use a mask to capture only the occupied squares in this row, excluding the rook itself.
-
-    // Step 2: Subtract the rook's bitboard twice from the masked occupied squares.
-    // This subtraction creates a "shifted" bit pattern, setting all bits between the rook
-    // and the nearest occupied square to its left (or the edge of the board) to 1.
-
-    // Formula Explanation: ((occupied & mask) - 2 * (rook)) & mask
-    // - 'occupied & mask' gives the occupied squares in the rook's row.
-    // - Subtracting '2 * rook' from this masked row shifts bits, creating a solid block of 1s from the rook to the left.
-    // - Finally, '& mask' ensures that only bits within the current row are preserved.
-
-    // Step 3: Repeat the process for the rook's column.
+    // The magic lookups mask the occupancy themselves, so the whole board can be passed in
     public static Bitboard StraightMoves(Board board, int index) {
-        // The magic lookup masks the occupancy itself, so the whole board can be passed in
         return Magic.GetRookAttacks(index, board.Occupied);
     }
 
-    // Same as the StraightMoves method, but we're now calculating the diagonal moves.
     public static Bitboard DiagonalMoves(Board board, int index) {
         return Magic.GetBishopAttacks(index, board.Occupied);
     }
@@ -57,8 +43,7 @@ class MoveHelper {
         while (!straight.IsEmpty) {
             int index = straight.FirstBit;
 
-            Bitboard moveSet = StraightMoves(board, index);
-            result |= moveSet;
+            result |= StraightMoves(board, index);
 
             straight.ClearBit(index);
         }
@@ -67,24 +52,20 @@ class MoveHelper {
         while (!diagonal.IsEmpty) {
             int index = diagonal.FirstBit;
 
-            Bitboard moveSet = DiagonalMoves(board, index);
-            result |= moveSet;
+            result |= DiagonalMoves(board, index);
 
             diagonal.ClearBit(index);
         }
 
         // Enemy king
-        Bitboard kings = board.Type[Piece.King] & board.Color[!color];
-        int kingIndex = kings.FirstBit;
-
+        int kingIndex = (board.Type[Piece.King] & board.Color[!color]).FirstBit;
         result |= Masks.KingAttacks[kingIndex];
 
         return result;
     }
 
     public static bool IsInCheck(Board board, bool color) {
-        Bitboard unsafeSquares = GetUnsafeSquares(board, color);
-        return !(unsafeSquares & board.Type[Piece.King] & board.Color[color]).IsEmpty;
+        return !(GetUnsafeSquares(board, color) & board.Type[Piece.King] & board.Color[color]).IsEmpty;
     }
 
     public static Bitboard GetEnPassant(Board board) {

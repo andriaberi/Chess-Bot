@@ -5,7 +5,7 @@ using Chess.API;
 using Chess.Bot;
 using Chess.Utility;
 using Raylib_cs;
-using System.Numerics;
+using System.Diagnostics.CodeAnalysis;
 
 class Game {
     private App.Player whitePlayer;
@@ -37,11 +37,11 @@ class Game {
     private bool gameOver = false;
     private string result = "*"; // For the saved game: "1-0", "0-1", "1/2-1/2", or "*" while in progress
 
-    private Task BotTask;
-    private Task AnimationTask;
+    private Task BotTask = Task.CompletedTask;
+    private Task AnimationTask = Task.CompletedTask;
 
-    private CancellationTokenSource botTokenSource;
-    private CancellationTokenSource animationTokenSource;
+    private CancellationTokenSource botTokenSource = new();
+    private CancellationTokenSource animationTokenSource = new();
 
     // A hint is the bot's best move for the human, searched in the background and shown as an arrow until a move is made
     private Task HintTask = Task.CompletedTask;
@@ -54,9 +54,19 @@ class Game {
     private bool CanResign => !gameOver && (whitePlayer.IsHuman || blackPlayer.IsHuman);
 
     public Game(App.Player whitePlayer, App.Player blackPlayer, string fen, bool fromWhitesView) {
-        this.whitePlayer = whitePlayer;
-        this.blackPlayer = blackPlayer;
+        menu = new Menu();
+        controls = new GameControls();
+        openingBook = new OpeningBook();
+        Reset(whitePlayer, blackPlayer, fen, fromWhitesView);
+    }
 
+    // Sets up a fresh game; any background work must already be stopped
+    [MemberNotNull(nameof(whitePlayer), nameof(blackPlayer), nameof(currentPlayer), nameof(chessBoard), nameof(whiteTimer),
+                   nameof(blackTimer), nameof(board), nameof(coord), nameof(position), nameof(player), nameof(gameStatus),
+                   nameof(botInfo), nameof(evalBar), nameof(moveHistory), nameof(evalGraph), nameof(annotations))]
+    private void Reset(App.Player white, App.Player black, string fen, bool fromWhitesView) {
+        whitePlayer = white;
+        blackPlayer = black;
         Settings.FromWhitesView = fromWhitesView;
 
         whiteTimer = new Timer(Settings.TimeLimit, Settings.Increment, true);
@@ -72,8 +82,6 @@ class Game {
         position = new Position(chessBoard);
         player = new Player(whitePlayer.PlayerType, blackPlayer.PlayerType);
         gameStatus = Status.None;
-        menu = new Menu();
-        controls = new GameControls();
         botInfo = new BotInfo();
         evalBar = new EvalBar();
         moveHistory = new MoveHistory();
@@ -81,47 +89,37 @@ class Game {
         annotations = new Annotations();
         Bot.LastSearch = null;
 
-        if (!File.Exists("Resources/Openings/Books.bin")) {
-            OpeningBook.GenerateBinaryOpeningBook("Resources/Openings/Books.txt", "Resources/Openings/Books.bin");
-        }
-        openingBook = new OpeningBook();
-
         currentPlayer = chessBoard.IsWhiteTurn ? whitePlayer : blackPlayer;
 
         botTokenSource = new CancellationTokenSource();
         animationTokenSource = new CancellationTokenSource();
 
-        BotTask = Task.CompletedTask;
-        AnimationTask = Task.CompletedTask;
+        statusCheck = true;
+        gameOver = false;
+        result = "*";
+        hintMove = Move.NullMove;
+        hintPly = -1;
     }
 
     public void Update() {
         // A hint searches on the board, flipping its side to move as it goes: checking the status or
         // whose turn it is meanwhile would generate moves alongside it, or start the bot searching too
-        if (hintThinking) goto Handle;
-
-        // Checking the status generates moves on the board, so it waits while the bot searches on it
-        if (!statusCheck) goto Update;
-
-        string status = Arbiter.Status(chessBoard, whiteTimer.Time, blackTimer.Time);
-        if (status != "") {
-            gameStatus = GameOverStatus(status);
-            gameOver = true;
-
-            goto Handle;
+        if (!hintThinking) {
+            // Checking the status generates moves on the board, so it waits while the bot searches on it
+            string status = statusCheck ? Arbiter.Status(chessBoard, whiteTimer.Time, blackTimer.Time) : "";
+            if (status != "") {
+                gameStatus = GameOverStatus(status);
+                gameOver = true;
+            } else {
+                currentPlayer = chessBoard.IsWhiteTurn ? whitePlayer : blackPlayer;
+                if (currentPlayer.IsBot && statusCheck) {
+                    statusCheck = false;
+                    botTokenSource = new CancellationTokenSource();
+                    var token = botTokenSource.Token;
+                    BotTask = Task.Run(() => GetBotMove(token), token);
+                }
+            }
         }
-
-    Update:
-
-        currentPlayer = chessBoard.IsWhiteTurn ? whitePlayer : blackPlayer;
-        if (currentPlayer.IsBot && statusCheck) {
-            statusCheck = false;
-            botTokenSource = new CancellationTokenSource();
-            var token = botTokenSource.Token;
-            BotTask = Task.Run(() => GetBotMove(token), token);
-        }
-
-    Handle:
 
         if (gameOver) {
             whiteTimer.Stop();
@@ -332,45 +330,8 @@ class Game {
 
     private void StartNewGame(App.Player white, App.Player black, bool fromWhitesView) {
         StopBackgroundWork();
-
-        whitePlayer = white;
-        blackPlayer = black;
-        Settings.FromWhitesView = fromWhitesView;
         menu.Close();
-
-        // Reset game state
-        whiteTimer = new Timer(Settings.TimeLimit, Settings.Increment, true);
-        blackTimer = new Timer(Settings.TimeLimit, Settings.Increment, false);
-
-        chessBoard = new ChessEngine.Board("");
-
-        if (chessBoard.IsWhiteTurn) blackTimer.Stop();
-        else whiteTimer.Stop();
-
-        board = new Board();
-        coord = new Coords();
-        position = new Position(chessBoard);
-        player = new Player(whitePlayer.PlayerType, blackPlayer.PlayerType);
-        gameStatus = Status.None;
-        botInfo = new BotInfo();
-        evalBar = new EvalBar();
-        moveHistory = new MoveHistory();
-        evalGraph = new EvalGraph();
-        annotations = new Annotations();
-        Bot.LastSearch = null;
-
-        openingBook = new OpeningBook();
-
-        currentPlayer = chessBoard.IsWhiteTurn ? whitePlayer : blackPlayer;
-
-        botTokenSource = new CancellationTokenSource();
-        animationTokenSource = new CancellationTokenSource();
-
-        statusCheck = true;
-        gameOver = false;
-        result = "*";
-        hintMove = Move.NullMove;
-        hintPly = -1;
+        Reset(white, black, "", fromWhitesView);
     }
 
     public void Render() {

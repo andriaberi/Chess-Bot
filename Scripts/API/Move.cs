@@ -4,7 +4,7 @@ namespace Chess.API;
 
 // A struct, so generating moves doesn't allocate
 readonly struct Move {
-    // Move is hashed into a 16-bit integer
+    // Move is packed into a 16-bit integer
     // Structure is following: FFFFTTTTTTSSSSSS
     // F - move flag, T - target square, S - source square
     private readonly ushort value;
@@ -20,10 +20,6 @@ readonly struct Move {
 
     public Move(int source, int target, ushort flag = 0b0000) {
         value = (ushort) (flag << 12 | target << 6 | source);
-    }
-
-    public Move(ushort value) {
-        this.value = value;
     }
 
     public Move(Coord sourceCoord, Coord targetCoord, ushort flag = 0b0000) {
@@ -55,12 +51,5 @@ readonly struct Move {
     public static bool operator ==(Move a, Move b) => a.value == b.value;
     public static bool operator !=(Move a, Move b) => a.value != b.value;
     public override int GetHashCode() => value;
-    public override bool Equals(object? obj) {
-        if (obj == null || GetType() != obj.GetType()) {
-            return false;
-        }
-
-        Move move = (Move) obj;
-        return value == move.value;
-    }
+    public override bool Equals(object? obj) => obj is Move move && value == move.value;
 }

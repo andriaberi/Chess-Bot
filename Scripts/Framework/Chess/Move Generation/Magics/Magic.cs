@@ -9,10 +9,6 @@ static class Magic {
     public static readonly Bitboard[][] RookAttacks;
     public static readonly Bitboard[][] BishopAttacks;
 
-    public static Bitboard GetSliderAttacks(int square, Bitboard blockers, bool ortho) {
-        return ortho ? GetRookAttacks(square, blockers) : GetBishopAttacks(square, blockers);
-    }
-
     public static Bitboard GetRookAttacks(int square, Bitboard blockers) {
         ulong key = ((blockers & RookMask[square]).Value * MagicNumbers.RookMagics[square]) >> MagicNumbers.RookShifts[square];
         return RookAttacks[square][key];

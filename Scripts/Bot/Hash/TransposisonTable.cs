@@ -4,14 +4,12 @@ using Chess.API;
 using Chess.ChessEngine;
 
 static class TranspositionTable {
-    private static readonly int TableSize = 1 << 20; // Size of table: ~1 million entries
+    private static readonly int TableSize = 1 << 20; // ~1 million entries
     private static readonly HashEntry[] table = new HashEntry[TableSize];
 
-    // Retrieve entry from the table using Zobrist key
     public static HashEntry GetEntry(ulong zobristKey) =>
         table[zobristKey % (ulong) TableSize];
 
-    // Store entry in the table at Zobrist-indexed location
     public static void StoreEntry(ulong zobristKey, HashEntry entry) =>
         table[zobristKey % (ulong) TableSize] = entry;
 
@@ -22,35 +20,29 @@ static class TranspositionTable {
         return entry.key == zobristKey;
     }
 
-    // Record a new hash entry into the table
     public static void RecordHash(Board board, int depth, int value, int flag, Move move, int ply) {
-        ulong key = board.ZobristKey;
-
         HashEntry entry = new() {
-            key = key,
+            key = board.ZobristKey,
             depth = depth,
             value = ToStored(value, ply),
             flag = flag,
             move = move
         };
 
-        StoreEntry(key, entry);
+        StoreEntry(board.ZobristKey, entry);
     }
 
     // Probe for a previously stored evaluation and use it if valid
     public static int? ProbeHash(Board board, int depth, int alpha, int beta, int ply) {
-        if (TryProbe(board.ZobristKey, out HashEntry entry)) {
-            if (entry.depth >= depth) {
-                int value = FromStored(entry.value, ply);
-                return entry.flag switch {
-                    HashFlag.EXACT => value,
-                    HashFlag.ALPHA when value <= alpha => alpha,
-                    HashFlag.BETA when value >= beta => beta,
-                    _ => null
-                };
-            }
-        }
-        return null;
+        if (!TryProbe(board.ZobristKey, out HashEntry entry) || entry.depth < depth) return null;
+
+        int value = FromStored(entry.value, ply);
+        return entry.flag switch {
+            HashFlag.EXACT => value,
+            HashFlag.ALPHA when value <= alpha => alpha,
+            HashFlag.BETA when value >= beta => beta,
+            _ => null
+        };
     }
 
     // Mate scores count plies from the root, but the same position can be reached at a different ply,
@@ -65,7 +57,6 @@ static class TranspositionTable {
         return value > 0 ? value - ply : value + ply;
     }
 
-    // Clear the transposition table
     public static void Clear() {
         for (int i = 0; i < TableSize; i++) {
             table[i] = new HashEntry {
@@ -81,14 +72,13 @@ static class TranspositionTable {
 
 // Represents a stored evaluation in the transposition table
 struct HashEntry {
-    public ulong key;    // Zobrist key for board position
-    public int depth;    // Depth at which the position was evaluated
-    public int flag;     // Type of bound: EXACT, ALPHA, or BETA
-    public int value;    // Evaluation score
+    public ulong key;
+    public int depth;
+    public int flag;     // HashFlag: EXACT, ALPHA or BETA bound
+    public int value;
     public Move move;    // Best move from this position
 }
 
-// Constants representing the type of stored evaluation
 static class HashFlag {
     public const int EXACT = 0;
     public const int ALPHA = 1;
