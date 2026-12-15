@@ -1,4 +1,4 @@
-namespace Chess.ChessEngine;
+namespace Chess.Engine;
 
 class Masks {
     public static Bitboard[] Row = {

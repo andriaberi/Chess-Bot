@@ -1,7 +1,7 @@
 namespace Chess.Bot;
 
 using Chess.API;
-using Chess.ChessEngine;
+using Chess.Engine;
 
 class Evaluation {
     // The values of the pieces
@@ -17,7 +17,7 @@ class Evaluation {
     public const int Rook = 500;
     public const int Queen = 900;
 
-    private const float endgameMaterialStart = 2 * Rook + Bishop + Knight;
+    private const float EndgameMaterialStart = 2 * Rook + Bishop + Knight;
 
     // The evaluation consists of three parts:
     // 1. Material worth: The value of the pieces on the board - controls the pieces that are under attack
@@ -107,7 +107,7 @@ class Evaluation {
     }
 
     private static float CalculateEndgameWeight(Board board, bool isWhite) {
-        float multiplier = 1 / endgameMaterialStart;
+        float multiplier = 1 / EndgameMaterialStart;
         return 1 - Math.Min(1, multiplier * CalculateMaterial(board, isWhite, pawns: false));
     }
 }

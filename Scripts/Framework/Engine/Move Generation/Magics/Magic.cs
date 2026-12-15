@@ -1,4 +1,4 @@
-namespace Chess.ChessEngine;
+namespace Chess.Engine;
 
 static class Magic {
     // Magic Bitboards for Rook and Bishop attacks

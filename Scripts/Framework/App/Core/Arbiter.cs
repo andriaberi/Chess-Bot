@@ -1,7 +1,7 @@
-namespace Chess.Core;
+namespace Chess.App.Core;
 
 using Chess.API;
-using Chess.ChessEngine;
+using Chess.Engine;
 
 class Arbiter {
     public static bool IsCheckmate(Board board) =>

@@ -1,14 +1,14 @@
-namespace Chess.UI;
+namespace Chess.App.UI;
 
-using Chess.Utility;
+using Chess.Utilities;
 using Raylib_cs;
 using System.Numerics;
 
-class Player {
+class PlayerPanel {
     private string whitePlayer;
     private string blackPlayer;
 
-    public Player(string whitePlayer, string blackPlayer) {
+    public PlayerPanel(string whitePlayer, string blackPlayer) {
         this.whitePlayer = whitePlayer;
         this.blackPlayer = blackPlayer;
     }

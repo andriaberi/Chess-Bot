@@ -1,6 +1,6 @@
-namespace Chess.UI;
+namespace Chess.App.UI;
 
-using Chess.Utility;
+using Chess.Utilities;
 using Raylib_cs;
 using System.Numerics;
 
@@ -21,7 +21,7 @@ class MoveHistory {
     private int scroll = 0; // Rows scrolled back from the latest one
     private int movesSeen = 0;
 
-    public void Render(ChessEngine.Board board) {
+    public void Render(Engine.Board board) {
         int plies = board.MovesNotation.Count; // Read once, the bot's thread may add a move meanwhile
 
         // As tall as the board, frame included

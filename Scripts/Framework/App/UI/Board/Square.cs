@@ -1,7 +1,7 @@
-namespace Chess.UI;
+namespace Chess.App.UI;
 
 using Chess.API;
-using Chess.Utility;
+using Chess.Utilities;
 using Raylib_cs;
 
 class Square {

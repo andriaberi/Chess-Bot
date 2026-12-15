@@ -1,8 +1,8 @@
-namespace Chess.UI;
+namespace Chess.App.UI;
 
 using Chess.API;
 using Chess.Bot;
-using Chess.Utility;
+using Chess.Utilities;
 using Raylib_cs;
 using System.Numerics;
 
@@ -56,7 +56,7 @@ class BotInfo {
         Raylib.DrawTextEx(captionFont, caption, new Vector2(x + Padding, contentY), CaptionFontSize, 1, Theme.ButtonTextColor);
         contentY += CaptionFontSize;
 
-        string move = info == null || info.Move.IsNull ? "-" : ChessEngine.Notation.ToUci(info.Move);
+        string move = info == null || info.Move.IsNull ? "-" : Engine.Notation.ToUci(info.Move);
         string eval = searched && info!.Depth > 0 ? FormatEval(info) : "";
         Raylib.DrawTextEx(moveFont, move, new Vector2(x + Padding, contentY), MoveFontSize, 1, Theme.ButtonHoverTextColor);
         DrawRightAligned(moveFont, eval, x + Width - Padding, contentY, MoveFontSize, Theme.ButtonTextColor);

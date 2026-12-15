@@ -1,4 +1,4 @@
-namespace Chess.Utility;
+namespace Chess.Utilities;
 
 using Raylib_cs;
 

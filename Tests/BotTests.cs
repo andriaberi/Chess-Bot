@@ -1,7 +1,7 @@
 namespace Chess.Tests;
 
 using Chess.API;
-using Chess.ChessEngine;
+using Chess.Engine;
 using static TestHelpers;
 
 public class BotTests {
@@ -50,7 +50,7 @@ public class BotTests {
         // Stored 3 plies from the root with a mate 4 plies further on (ply 7), then reached again at ply 1: mate is at ply 5
         Board board = new Board("");
         Chess.Bot.TranspositionTable.Clear();
-        Chess.Bot.TranspositionTable.RecordHash(board, 5, -1000000 + 7, Chess.Bot.HashFlag.EXACT, Move.NullMove, 3);
+        Chess.Bot.TranspositionTable.RecordHash(board, 5, -1000000 + 7, Chess.Bot.HashFlag.Exact, Move.NullMove, 3);
 
         Assert.Equal(-1000000 + 5, Chess.Bot.TranspositionTable.ProbeHash(board, 5, -2000000, 2000000, 1));
     }

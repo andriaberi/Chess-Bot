@@ -1,7 +1,7 @@
 namespace Chess.Bot;
 
 using Chess.API;
-using Chess.ChessEngine;
+using Chess.Engine;
 
 class OpeningBook {
     // If we let bot play without opening books, it will respond with random moves again and again

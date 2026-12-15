@@ -1,7 +1,7 @@
 namespace Chess.Tests;
 
-using Chess.ChessEngine;
-using Chess.Core;
+using Chess.Engine;
+using Chess.App.Core;
 using static TestHelpers;
 
 public class ArbiterTests {

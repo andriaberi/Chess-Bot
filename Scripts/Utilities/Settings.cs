@@ -1,4 +1,4 @@
-namespace Chess.Utility;
+namespace Chess.Utilities;
 
 class Settings {
     // Screen

@@ -1,4 +1,4 @@
-using Chess.ChessEngine;
+using Chess.Engine;
 
 namespace Chess.API;
 

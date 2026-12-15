@@ -1,6 +1,6 @@
 namespace Chess.Tests;
 
-using Chess.ChessEngine;
+using Chess.Engine;
 using Xunit.Abstractions;
 using Xunit.Sdk;
 

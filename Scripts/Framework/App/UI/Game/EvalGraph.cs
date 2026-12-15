@@ -1,7 +1,7 @@
-namespace Chess.UI;
+namespace Chess.App.UI;
 
 using Chess.Bot;
-using Chess.Utility;
+using Chess.Utilities;
 using Raylib_cs;
 
 class EvalGraph {
@@ -24,7 +24,7 @@ class EvalGraph {
         lock (evalsLock) evals.Add((ply, EvalBar.WhiteShare(info)));
     }
 
-    public void Render(ChessEngine.Board board) {
+    public void Render(Engine.Board board) {
         int x = UIHelper.LeftColumnX;
         int y = Top;
         int height = Bottom - y;

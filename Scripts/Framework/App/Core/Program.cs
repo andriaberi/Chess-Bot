@@ -1,7 +1,7 @@
-﻿namespace Chess.Core;
+﻿namespace Chess.App.Core;
 
-using Chess.App;
-using Chess.Utility;
+using Chess.App.Players;
+using Chess.Utilities;
 using Raylib_cs;
 using System.Numerics;
 

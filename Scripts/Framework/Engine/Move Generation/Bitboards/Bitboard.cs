@@ -1,4 +1,4 @@
-namespace Chess.ChessEngine;
+namespace Chess.Engine;
 
 using System.Numerics;
 

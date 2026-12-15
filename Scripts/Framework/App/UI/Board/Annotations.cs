@@ -1,6 +1,6 @@
-namespace Chess.UI;
+namespace Chess.App.UI;
 
-using Chess.Utility;
+using Chess.Utilities;
 using Raylib_cs;
 
 class Annotations {
@@ -15,7 +15,7 @@ class Annotations {
     private int dragStart = -1; // Square the right button went down on, while it is held
     private int movesSeen = -1;
 
-    public void Update(ChessEngine.Board board) {
+    public void Update(Engine.Board board) {
         int moves = board.MovesNotation.Count;
         if (moves != movesSeen) {
             movesSeen = moves;

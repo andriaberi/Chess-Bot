@@ -1,7 +1,7 @@
-namespace Chess.App;
+namespace Chess.App.Players;
 
 using Chess.API;
-using Chess.ChessEngine;
+using Chess.Engine;
 
 abstract class Player {
     public bool IsWhite;

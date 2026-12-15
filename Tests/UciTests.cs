@@ -1,6 +1,6 @@
 namespace Chess.Tests;
 
-using Chess.Core;
+using Chess.App.Core;
 
 public class UciTests {
     // Runs the commands to the end of the input, which waits for any search to finish, and returns the engine's lines

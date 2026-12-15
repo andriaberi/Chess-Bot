@@ -5,7 +5,7 @@
 namespace Chess.Tests;
 
 using Chess.API;
-using Chess.ChessEngine;
+using Chess.Engine;
 
 static class TestHelpers {
     public static int Square(string name) => BoardHelper.SquareIndexFromName(name);

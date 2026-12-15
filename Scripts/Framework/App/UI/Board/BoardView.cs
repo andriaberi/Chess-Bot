@@ -1,15 +1,15 @@
-namespace Chess.UI;
+namespace Chess.App.UI;
 
 using Chess.API;
-using Chess.Utility;
+using Chess.Utilities;
 using Raylib_cs;
 
-class Board {
+class BoardView {
     private Rectangle desk; // Board frame
     private Square[] squares;
     private Move lastMove = Move.NullMove; // For highlighting the last move
 
-    public Board() {
+    public BoardView() {
         int deskX = UIHelper.GetScreenX(Settings.FromWhitesView ? 0 : 7) - Settings.BorderSize;
         int deskY = UIHelper.GetScreenY(Settings.FromWhitesView ? 7 : 0) - Settings.BorderSize;
         int deskSideLength = 8 * Settings.SquareSideLength + 2 * Settings.BorderSize;

@@ -1,11 +1,11 @@
-namespace Chess.UI;
+namespace Chess.App.UI;
 
 using Chess.API;
-using Chess.Utility;
+using Chess.Utilities;
 using Raylib_cs;
 using System.Numerics;
 
-class Coords {
+class BoardCoordinates {
     private const int offset = 5;
     private const int fontSize = 28;
 

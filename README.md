@@ -172,7 +172,7 @@ the new version is stronger, weaker or not clearly different yet, and by about h
 # Modifying the Codebase
 
 * To change the bot’s behavior, navigate to the `Scripts/Bot` folder.
-* To work on move generation logic, go to `Scripts/Framework/Chess/Move Generation`.
+* To work on move generation logic, go to `Scripts/Framework/Engine/Move Generation`.
 * To modify the user interface, access `Scripts/Framework/App/UI`.
 * For theme and general settings, check out `Scripts/Utilities`.
 

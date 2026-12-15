@@ -1,6 +1,6 @@
 namespace Chess.Tests;
 
-using Chess.ChessEngine;
+using Chess.Engine;
 using static TestHelpers;
 
 public class GameRecordTests {
@@ -34,7 +34,7 @@ public class GameRecordTests {
         Board board = new Board("");
         Play(board, "f2f3", "e7e5", "g2g4", "d8h4");
 
-        string pgn = Chess.Core.Pgn.Write(board, "Human", "Bot (Hard)", "0-1");
+        string pgn = Chess.App.Core.Pgn.Write(board, "Human", "Bot (Hard)", "0-1");
 
         Assert.Contains("[White \"Human\"]", pgn);
         Assert.Contains("[Result \"0-1\"]", pgn);
@@ -47,7 +47,7 @@ public class GameRecordTests {
         Board board = new Board("7k/8/8/8/8/8/8/R6K b - - 0 1");
         Play(board, "h8g8", "a1a8");
 
-        string pgn = Chess.Core.Pgn.Write(board, "Bot (Hard)", "Human", "*");
+        string pgn = Chess.App.Core.Pgn.Write(board, "Bot (Hard)", "Human", "*");
 
         Assert.Contains("[SetUp \"1\"]", pgn);
         Assert.Contains("[FEN \"7k/8/8/8/8/8/8/R6K b - - 0 1\"]", pgn);

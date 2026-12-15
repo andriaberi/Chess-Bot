@@ -1,7 +1,7 @@
 namespace Chess.Bot;
 
 using Chess.API;
-using Chess.ChessEngine;
+using Chess.Engine;
 
 // Easy searches shallowly and picks among nearly equal moves at random, Medium searches a little deeper,
 // Hard searches as deep as its think time allows
@@ -17,24 +17,24 @@ class Bot {
         _ => (int.MaxValue, double.MaxValue, 0)
     };
 
-    const int positiveInfinity = 1000000000;
-    const int negativeInfinity = -1000000000;
-    const int checkmate = -1000000;
-    const int maxMatePly = 1000; // Scores within this many plies of checkmate are mate scores
+    const int PositiveInfinity = 1000000000;
+    const int NegativeInfinity = -1000000000;
+    const int Checkmate = -1000000;
+    const int MaxMatePly = 1000; // Scores within this many plies of checkmate are mate scores
 
     // Piece values used for move ordering (not evaluation)
-    static readonly Dictionary<int, int> PieceValue = new() {
+    static readonly Dictionary<int, int> pieceValue = new() {
         { Piece.Pawn, Evaluation.Pawn },
         { Piece.Knight, Evaluation.Knight },
         { Piece.Bishop, Evaluation.Bishop },
         { Piece.Rook, Evaluation.Rook },
         { Piece.Queen, Evaluation.Queen },
-        { Piece.King, positiveInfinity }
+        { Piece.King, PositiveInfinity }
     };
 
     static double timeLimitSeconds;
     static CancellationToken searchToken;
-    static bool searchCancelled => searchToken.IsCancellationRequested;
+    static bool SearchCancelled => searchToken.IsCancellationRequested;
     static long nodes;
 
     // Stats of the latest search, replaced after every completed iteration so the UI can show them live
@@ -43,8 +43,8 @@ class Bot {
     // Called after every completed iteration, on the searching thread; the UCI mode reports each one as an info line
     public static Action<SearchInfo>? IterationCompleted;
 
-    public static Move currentBestMove = Move.NullMove;
-    public static Move overallBestMove = Move.NullMove;
+    public static Move CurrentBestMove = Move.NullMove;
+    public static Move OverallBestMove = Move.NullMove;
 
     // Entry point: searches for best move within a time budget, or until the caller cancels it
     // Plays at the chosen Level unless another is given, as for a hint
@@ -52,7 +52,7 @@ class Bot {
     // or cap the depth (go depth)
     public static Move Think(Board board, double timeLeft, CancellationToken cancel = default, Difficulty? level = null,
                              double increment = 0, double? thinkTime = null, int? depthLimit = null) {
-        overallBestMove = Move.NullMove;
+        OverallBestMove = Move.NullMove;
         nodes = 0;
         var (maxDepth, maxThinkTime, noise) = LevelSettings(level ?? Level);
 
@@ -74,39 +74,39 @@ class Bot {
         LastSearch = info;
 
         for (int depth = 1; depth <= maxDepth; depth++) {
-            if (searchCancelled) break;
+            if (SearchCancelled) break;
 
-            currentBestMove = Move.NullMove;
+            CurrentBestMove = Move.NullMove;
             depthSearched = depth;
             eval = Search(board, depth);
 
-            if (!currentBestMove.IsNull) {
-                overallBestMove = currentBestMove;
+            if (!CurrentBestMove.IsNull) {
+                OverallBestMove = CurrentBestMove;
             }
 
             // A cancelled iteration returns a meaningless score, so only completed ones are reported
-            if (!searchCancelled) {
+            if (!SearchCancelled) {
                 int whiteEval = board.IsWhiteTurn ? eval : -eval;
                 info = info with {
-                    Move = overallBestMove, Eval = whiteEval, MateIn = MateIn(whiteEval), Depth = depth, Nodes = nodes,
-                    Seconds = stopwatch.Elapsed.TotalSeconds, Line = PrincipalVariation(board, overallBestMove, depth)
+                    Move = OverallBestMove, Eval = whiteEval, MateIn = MateIn(whiteEval), Depth = depth, Nodes = nodes,
+                    Seconds = stopwatch.Elapsed.TotalSeconds, Line = PrincipalVariation(board, OverallBestMove, depth)
                 };
                 LastSearch = info;
                 IterationCompleted?.Invoke(info);
             }
         }
 
-        if (noise > 0 && !searchCancelled) overallBestMove = NoisyBestMove(board, depthSearched, noise);
+        if (noise > 0 && !SearchCancelled) OverallBestMove = NoisyBestMove(board, depthSearched, noise);
 
         // The move played can come from a depth cut short by the clock, or from the noise of a weaker level,
         // so the line last reported is brought in line with it; its score is still the last completed depth's
-        if (!overallBestMove.IsNull && overallBestMove != info.Move) {
-            info = info with { Move = overallBestMove, Line = PrincipalVariation(board, overallBestMove, Math.Max(1, info.Depth)) };
+        if (!OverallBestMove.IsNull && OverallBestMove != info.Move) {
+            info = info with { Move = OverallBestMove, Line = PrincipalVariation(board, OverallBestMove, Math.Max(1, info.Depth)) };
             IterationCompleted?.Invoke(info);
         }
 
-        LastSearch = info with { Move = overallBestMove, Nodes = nodes, Seconds = stopwatch.Elapsed.TotalSeconds, Thinking = false };
-        return overallBestMove;
+        LastSearch = info with { Move = OverallBestMove, Nodes = nodes, Seconds = stopwatch.Elapsed.TotalSeconds, Thinking = false };
+        return OverallBestMove;
     }
 
     // The line the search expects: the best move, then the best reply stored in the transposition table for each position after it
@@ -123,7 +123,7 @@ class Bot {
 
             board.MakeMove(move);
             line.Add(move);
-            move = TranspositionTable.TryProbe(board.ZobristKey, out HashEntry entry) ? entry.move : Move.NullMove;
+            move = TranspositionTable.TryProbe(board.ZobristKey, out HashEntry entry) ? entry.Move : Move.NullMove;
         }
 
         for (int i = line.Count - 1; i >= 0; i--) board.UnmakeMove(line[i]);
@@ -134,41 +134,41 @@ class Bot {
     // Mates and clear material swings still outweigh the noise
     static Move NoisyBestMove(Board board, int depth, int noise) {
         Move best = Move.NullMove;
-        int bestScore = negativeInfinity;
+        int bestScore = NegativeInfinity;
 
         foreach (Move move in MoveGenerator.GenerateMoves(board)) {
             board.MakeMove(move);
-            int score = -Search(board, depth - 1, negativeInfinity, positiveInfinity, 1) + Random.Shared.Next(-noise, noise + 1);
+            int score = -Search(board, depth - 1, NegativeInfinity, PositiveInfinity, 1) + Random.Shared.Next(-noise, noise + 1);
             board.UnmakeMove(move);
 
-            if (searchCancelled) return overallBestMove;
+            if (SearchCancelled) return OverallBestMove;
             if (score > bestScore) {
                 bestScore = score;
                 best = move;
             }
         }
 
-        return best.IsNull ? overallBestMove : best;
+        return best.IsNull ? OverallBestMove : best;
     }
 
     // Main minimax search with alpha-beta pruning; ply is the distance from the root
     // allowNull is false right after a null move, so two passes in a row can't cancel out
-    public static int Search(Board board, int depth, int alpha = negativeInfinity, int beta = positiveInfinity, int ply = 0,
+    public static int Search(Board board, int depth, int alpha = NegativeInfinity, int beta = PositiveInfinity, int ply = 0,
                              bool allowNull = true) {
         bool firstCall = ply == 0;
-        if (searchCancelled) return 0;
+        if (SearchCancelled) return 0;
         nodes++;
 
         if (board.CountZobristKeys(board.ZobristKey) >= 3) return 0; // Threefold repetition draw
 
-        int hashF = HashFlag.ALPHA;
+        int hashF = HashFlag.Alpha;
 
         // Probe transposition table for prior result
         int? val = TranspositionTable.ProbeHash(board, depth, alpha, beta, ply);
         if (val.HasValue) {
             if (firstCall) {
-                Move move = TranspositionTable.GetEntry(board.ZobristKey).move;
-                if (!move.IsNull) currentBestMove = move;
+                Move move = TranspositionTable.GetEntry(board.ZobristKey).Move;
+                if (!move.IsNull) CurrentBestMove = move;
             }
             return val.Value;
         }
@@ -184,19 +184,19 @@ class Bot {
             int nullEval = -Search(board, Math.Max(depth - 1 - reduction, 0), -beta, -beta + 1, ply + 1, allowNull: false);
             board.UnmakeNullMove(enPassantSquare);
 
-            if (searchCancelled) return 0;
+            if (SearchCancelled) return 0;
             if (nullEval >= beta) return beta;
         }
 
         // The best move stored for this position, from a shallower search, is tried first
-        Move hashMove = TranspositionTable.TryProbe(board.ZobristKey, out HashEntry entry) ? entry.move : Move.NullMove;
+        Move hashMove = TranspositionTable.TryProbe(board.ZobristKey, out HashEntry entry) ? entry.Move : Move.NullMove;
 
         List<Move> moves = MoveGenerator.GenerateMoves(board);
         Order(moves, board, hashMove);
 
         if (moves.Count == 0) {
             if (MoveHelper.IsInCheck(board, board.IsWhiteTurn)) {
-                return checkmate + ply; // Mate found, a quicker mate scores further from zero
+                return Checkmate + ply; // Mate found, a quicker mate scores further from zero
             }
             return 0; // Stalemate
         }
@@ -224,19 +224,19 @@ class Bot {
             }
             board.UnmakeMove(move);
 
-            if (searchCancelled) return 0;
+            if (SearchCancelled) return 0;
 
             if (eval >= beta) {
-                TranspositionTable.RecordHash(board, depth, beta, HashFlag.BETA, move, ply);
+                TranspositionTable.RecordHash(board, depth, beta, HashFlag.Beta, move, ply);
                 return beta;
             }
 
             if (eval > alpha) {
-                hashF = HashFlag.EXACT;
+                hashF = HashFlag.Exact;
                 alpha = eval;
                 bestMoveThisPosition = move;
 
-                if (firstCall) currentBestMove = move;
+                if (firstCall) CurrentBestMove = move;
             }
         }
 
@@ -250,21 +250,21 @@ class Bot {
         return !(pieces & board.Color[board.IsWhiteTurn]).IsEmpty;
     }
 
-    public static bool IsMateScore(int eval) => Math.Abs(eval) > -checkmate - maxMatePly;
+    public static bool IsMateScore(int eval) => Math.Abs(eval) > -Checkmate - MaxMatePly;
 
     // Mate scores are checkmate + the ply of the mate, counted from the root.
     // Returns moves until mate, signed like the eval, or 0 when no mate was found
     static int MateIn(int eval) {
         if (!IsMateScore(eval)) return 0;
 
-        int matePly = -checkmate - Math.Abs(eval);
+        int matePly = -Checkmate - Math.Abs(eval);
         int movesToMate = (matePly + 1) / 2;
         return eval > 0 ? movesToMate : -movesToMate;
     }
 
     // Quiescence search to avoid horizon effect on captures
     public static int QuiescenceSearch(Board board, int alpha, int beta) {
-        if (searchCancelled) return 0;
+        if (SearchCancelled) return 0;
         nodes++;
 
         if (board.CountZobristKeys(board.ZobristKey) >= 3) return 0; // Threefold repetition draw
@@ -281,7 +281,7 @@ class Bot {
             eval = -QuiescenceSearch(board, -beta, -alpha);
             board.UnmakeMove(move);
 
-            if (searchCancelled) return 0;
+            if (SearchCancelled) return 0;
             if (eval >= beta) return beta;
 
             alpha = Math.Max(alpha, eval);
@@ -298,7 +298,7 @@ class Bot {
         Move[] sorted = moves.ToArray();
         int[] scores = new int[sorted.Length];
         for (int i = 0; i < sorted.Length; i++)
-            scores[i] = -(!hashMove.IsNull && sorted[i] == hashMove ? positiveInfinity : Score(sorted[i], board, unsafeSquares));
+            scores[i] = -(!hashMove.IsNull && sorted[i] == hashMove ? PositiveInfinity : Score(sorted[i], board, unsafeSquares));
 
         Array.Sort(scores, sorted); // Ascending on negated scores = best move first
         moves.Clear();
@@ -307,7 +307,7 @@ class Bot {
 
     // Heuristic move scoring for ordering
     public static int Score(Move move, Board board, Bitboard unsafeSquares) {
-        if (move == overallBestMove) return positiveInfinity; // Prioritize best move found in previous iterations
+        if (move == OverallBestMove) return PositiveInfinity; // Prioritize best move found in previous iterations
 
         int score = 0;
 
@@ -316,23 +316,23 @@ class Bot {
 
         // MVV-LVA: prioritize high-value captures with low-value attackers
         if (capturedPiece != Piece.None)
-            score += 10 * PieceValue[capturedPiece] - PieceValue[movedPiece];
+            score += 10 * pieceValue[capturedPiece] - pieceValue[movedPiece];
 
         // Promote earlier
         if (move.IsPromotion)
-            score += PieceValue[move.PromotingTo];
+            score += pieceValue[move.PromotingTo];
 
         // Discourage moving into danger
         if (unsafeSquares.Contains(move.Target))
-            score -= PieceValue[movedPiece];
+            score -= pieceValue[movedPiece];
 
         return score;
     }
 
     // Dynamic time allocation based on game phase and time left
     public static double GetThinkTime(Board board, double timeLeft) {
-        const double minTime = 0.05;
-        const double maxTime = 3.0;
+        const double MinTime = 0.05;
+        const double MaxTime = 3.0;
 
         int pieceCount = 0;
         foreach (var square in board.Square) {
@@ -350,7 +350,7 @@ class Bot {
         double thinkTime = timeLeft / estimatedMovesRemaining * flexibilityMultiplier;
 
         // Divide by 10 to preserve a buffer for future moves
-        return Math.Clamp(thinkTime / 10, minTime, maxTime);
+        return Math.Clamp(thinkTime / 10, MinTime, MaxTime);
     }
 }
 

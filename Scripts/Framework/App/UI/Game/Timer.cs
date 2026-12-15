@@ -1,6 +1,6 @@
-namespace Chess.UI;
+namespace Chess.App.UI;
 
-using Chess.Utility;
+using Chess.Utilities;
 using Raylib_cs;
 using System.Numerics;
 

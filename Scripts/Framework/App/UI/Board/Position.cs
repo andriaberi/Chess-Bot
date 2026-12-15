@@ -1,13 +1,13 @@
-namespace Chess.UI;
+namespace Chess.App.UI;
 
 using Chess.API;
-using Chess.Core;
-using Chess.Utility;
+using Chess.App.Core;
+using Chess.Utilities;
 using System.Numerics;
 using Raylib_cs;
 
 class Position {
-    private List<Piece> pieces;
+    private List<PieceSprite> pieces;
     private int draggedPiece = -1; // To keep track of the piece during dragging
     private int animatedPiece = -1; // To keep track of the piece during animation
     private int selectedSquare = -1; // Square of the piece picked by click or drag, whose moves are highlighted
@@ -18,27 +18,27 @@ class Position {
     // A human promotion waits here until a piece is picked; -1 when no picker is open
     private int promotionSource = -1;
     private int promotionTarget = -1;
-    private List<Piece> promotionChoices = new List<Piece>();
+    private List<PieceSprite> promotionChoices = new List<PieceSprite>();
     private static readonly int[] promotionTypes = { API.Piece.Queen, API.Piece.Knight, API.Piece.Rook, API.Piece.Bishop };
 
     public bool PromotionPickerOpen => promotionTarget != -1;
 
-    public Position(ChessEngine.Board board) {
-        pieces = new List<Piece>();
+    public Position(Engine.Board board) {
+        pieces = new List<PieceSprite>();
         SetUpPosition(board);
     }
 
     // Creating new pieces to render them on the screen
-    public void SetUpPosition(ChessEngine.Board board) {
-        pieces = new List<Piece>();
+    public void SetUpPosition(Engine.Board board) {
+        pieces = new List<PieceSprite>();
         for (int i = 0; i < 64; i++) {
             if (!board.Square[i].IsNone) {
-                pieces.Add(new Piece(board.Square[i], new Coord(i)));
+                pieces.Add(new PieceSprite(board.Square[i], new Coord(i)));
             }
         }
     }
 
-    public void Update(ChessEngine.Board board, Board boardUI, bool highlightMoves, ref Timer whiteTimerUI, ref Timer blackTimerUI) {
+    public void Update(Engine.Board board, BoardView boardUI, bool highlightMoves, ref Timer whiteTimerUI, ref Timer blackTimerUI) {
         if (promotionTarget != -1) {
             UpdatePromotionPicker(board, boardUI, highlightMoves, ref whiteTimerUI, ref blackTimerUI);
             return;
@@ -68,7 +68,7 @@ class Position {
                 // If the piece is of the current player, select it and highlight its valid moves
                 if (board.Square[square].IsWhite == board.IsWhiteTurn && highlightMoves) {
                     selectedSquare = square;
-                    boardUI.HighlightValidMoves(ChessEngine.MoveGenerator.GenerateMoves(board, square));
+                    boardUI.HighlightValidMoves(Engine.MoveGenerator.GenerateMoves(board, square));
                     boardUI.HighlightSquare(square);
                 }
             }
@@ -101,19 +101,19 @@ class Position {
     }
 
     // Moves every piece to its square after the board was turned around
-    public void Flip(Board boardUI) {
-        foreach (Piece piece in pieces) piece.ResetPosition();
-        foreach (Piece choice in promotionChoices) choice.ResetPosition();
+    public void Flip(BoardView boardUI) {
+        foreach (PieceSprite piece in pieces) piece.ResetPosition();
+        foreach (PieceSprite choice in promotionChoices) choice.ResetPosition();
         Deselect(boardUI);
     }
 
-    private void Deselect(Board boardUI) {
+    private void Deselect(BoardView boardUI) {
         selectedSquare = -1;
         boardUI.Clear();
     }
 
     // Plays the human's move, whether dragged or clicked; the target must be highlighted as legal
-    private void PlayMove(int source, int target, ChessEngine.Board board, Board boardUI, ref Timer whiteTimerUI, ref Timer blackTimerUI) {
+    private void PlayMove(int source, int target, Engine.Board board, BoardView boardUI, ref Timer whiteTimerUI, ref Timer blackTimerUI) {
         // Promotion waits for the player to pick a piece, the pawn stays put until then
         if (board.Square[source].IsPawn && (target < 8 || target > 55)) {
             OpenPromotionPicker(source, target, board.IsWhiteTurn);
@@ -140,7 +140,7 @@ class Position {
         // Castle
         if (board.Square[move.Source].IsKing && Math.Abs(move.Source - move.Target) == 2) {
             move = new Move(move.Source, move.Target, Move.Castling);
-            var (rookSource, rookTarget) = ChessEngine.MoveUtility.CastlingRookSquares(move.Target);
+            var (rookSource, rookTarget) = Engine.MoveUtility.CastlingRookSquares(move.Target);
 
             int rookIndex = pieces.FindIndex(p => p.Coord.SquareIndex == rookSource);
             pieces[rookIndex].Coord = new Coord(rookTarget);
@@ -159,7 +159,7 @@ class Position {
         SwitchTimers(board, ref whiteTimerUI, ref blackTimerUI);
     }
 
-    private static void SwitchTimers(ChessEngine.Board board, ref Timer whiteTimerUI, ref Timer blackTimerUI) {
+    private static void SwitchTimers(Engine.Board board, ref Timer whiteTimerUI, ref Timer blackTimerUI) {
         if (board.IsWhiteTurn) {
             whiteTimerUI.Start();
             blackTimerUI.EndTurn();
@@ -173,23 +173,23 @@ class Position {
     private void OpenPromotionPicker(int source, int target, bool isWhite) {
         promotionSource = source;
         promotionTarget = target;
-        promotionChoices = new List<Piece>();
+        promotionChoices = new List<PieceSprite>();
 
         int direction = isWhite ? -8 : 8;
         for (int i = 0; i < promotionTypes.Length; i++) {
             API.Piece piece = new API.Piece(promotionTypes[i], isWhite ? API.Piece.White : API.Piece.Black);
-            promotionChoices.Add(new Piece(piece, new Coord(target + i * direction)));
+            promotionChoices.Add(new PieceSprite(piece, new Coord(target + i * direction)));
         }
     }
 
     private void ClosePromotionPicker() {
         promotionSource = -1;
         promotionTarget = -1;
-        promotionChoices = new List<Piece>();
+        promotionChoices = new List<PieceSprite>();
     }
 
     // Left click on a choice promotes, a click anywhere else or a right click cancels the move
-    private void UpdatePromotionPicker(ChessEngine.Board board, Board boardUI, bool canMove, ref Timer whiteTimerUI, ref Timer blackTimerUI) {
+    private void UpdatePromotionPicker(Engine.Board board, BoardView boardUI, bool canMove, ref Timer whiteTimerUI, ref Timer blackTimerUI) {
         // The game ended (e.g. on time) while the picker was open
         if (!canMove || Raylib.IsMouseButtonPressed(MouseButton.Right)) {
             ClosePromotionPicker();
@@ -217,7 +217,7 @@ class Position {
         if (capturedIndex != -1) pieces.RemoveAt(capturedIndex);
 
         int pawnIndex = pieces.FindIndex(p => p.Coord.SquareIndex == move.Source);
-        pieces[pawnIndex] = new Piece(new API.Piece(promotionTypes[choice], board.IsWhiteTurn ? API.Piece.White : API.Piece.Black), new Coord(move.Target));
+        pieces[pawnIndex] = new PieceSprite(new API.Piece(promotionTypes[choice], board.IsWhiteTurn ? API.Piece.White : API.Piece.Black), new Coord(move.Target));
 
         ClosePromotionPicker();
         boardUI.SetLastMove(move);
@@ -227,7 +227,7 @@ class Position {
         SwitchTimers(board, ref whiteTimerUI, ref blackTimerUI);
     }
 
-    public void AnimateMove(Move move, ChessEngine.Board board) {
+    public void AnimateMove(Move move, Engine.Board board) {
         // If any piece is dragged, reset its position
         if (draggedPiece != -1) pieces[draggedPiece].ResetPosition();
         draggedPiece = -1;
@@ -250,7 +250,7 @@ class Position {
         // Castle
         // Move the rook to the other side of the king
         if (move.Flag == Move.Castling) {
-            var (rookSource, rookTarget) = ChessEngine.MoveUtility.CastlingRookSquares(move.Target);
+            var (rookSource, rookTarget) = Engine.MoveUtility.CastlingRookSquares(move.Target);
             int rookIndex = pieces.FindIndex(p => p.Coord.SquareIndex == rookSource);
 
             pieces[rookIndex].Coord = new Coord(rookTarget);
@@ -269,10 +269,10 @@ class Position {
 
     public void Animate(int index, Move move) {
         int frames = 18;
-        double startX = UIHelper.GetScreenX(ChessEngine.BoardHelper.ColumnIndex(move.Source));
-        double startY = UIHelper.GetScreenY(ChessEngine.BoardHelper.RowIndex(move.Source));
-        double endX = UIHelper.GetScreenX(ChessEngine.BoardHelper.ColumnIndex(move.Target));
-        double endY = UIHelper.GetScreenY(ChessEngine.BoardHelper.RowIndex(move.Target));
+        double startX = UIHelper.GetScreenX(Engine.BoardHelper.ColumnIndex(move.Source));
+        double startY = UIHelper.GetScreenY(Engine.BoardHelper.RowIndex(move.Source));
+        double endX = UIHelper.GetScreenX(Engine.BoardHelper.ColumnIndex(move.Target));
+        double endY = UIHelper.GetScreenY(Engine.BoardHelper.RowIndex(move.Target));
         double dx = (endX - startX) / frames;
         double dy = (endY - startY) / frames;
 
@@ -288,10 +288,10 @@ class Position {
         animatedPiece = -1;
     }
 
-    private void PlaySound(Move move, ChessEngine.Board board) {
+    private void PlaySound(Move move, Engine.Board board) {
         board.MakeMove(move);
         bool gameOver = Arbiter.Status(board) != "";
-        bool check = !gameOver && (ChessEngine.MoveHelper.IsInCheck(board, true) || ChessEngine.MoveHelper.IsInCheck(board, false));
+        bool check = !gameOver && (Engine.MoveHelper.IsInCheck(board, true) || Engine.MoveHelper.IsInCheck(board, false));
         board.UnmakeMove(move);
 
         if (gameOver) SoundManager.Play("Game-Over");
@@ -303,7 +303,7 @@ class Position {
     }
 
     // Special case that needs to be handled separately due to the bug before
-    public void AnimatePromotion(ChessEngine.Board board) {
+    public void AnimatePromotion(Engine.Board board) {
         Move move = board.LastMove;
         if (!move.IsPromotion) return;
         if (promotionLastChecked == board.MovesMade.Count) return;
@@ -314,11 +314,11 @@ class Position {
         if (index == -1) return;
         promotionLastChecked = board.MovesMade.Count;
 
-        pieces[index] = new Piece(new API.Piece(color, move.PromotingTo), new Coord(move.Target));
+        pieces[index] = new PieceSprite(new API.Piece(color, move.PromotingTo), new Coord(move.Target));
     }
 
     public void Render() {
-        foreach (Piece piece in pieces) {
+        foreach (PieceSprite piece in pieces) {
             piece.Render();
         }
 
@@ -335,7 +335,7 @@ class Position {
         Raylib.DrawRectangle(boardX, boardY, 8 * Settings.SquareSideLength, 8 * Settings.SquareSideLength, Theme.PromotionOverlayCol);
 
         Vector2 mouse = Raylib.GetMousePosition();
-        foreach (Piece choice in promotionChoices) {
+        foreach (PieceSprite choice in promotionChoices) {
             Rectangle rect = new Rectangle(choice.X, choice.Y, Settings.SquareSideLength, Settings.SquareSideLength);
             bool hovered = Raylib.CheckCollisionPointRec(mouse, rect);
 

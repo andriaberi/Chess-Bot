@@ -1,8 +1,8 @@
-namespace Chess.Core;
+namespace Chess.App.Core;
 
 using Chess.API;
 using Chess.Bot;
-using Chess.ChessEngine;
+using Chess.Engine;
 using System.Reflection;
 
 class Uci {

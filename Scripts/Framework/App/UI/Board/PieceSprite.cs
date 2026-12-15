@@ -1,16 +1,16 @@
-namespace Chess.UI;
+namespace Chess.App.UI;
 
 using Chess.API;
-using Chess.Utility;
+using Chess.Utilities;
 using Raylib_cs;
 using System.Numerics;
 
-class Piece {
+class PieceSprite {
     public Coord Coord;
     public float X, Y;
     private Texture2D texture; // Preloaded texture to avoid loading it every frame
 
-    public Piece(API.Piece piece, Coord coord) {
+    public PieceSprite(API.Piece piece, Coord coord) {
         Coord = coord;
         X = UIHelper.GetScreenX(coord);
         Y = UIHelper.GetScreenY(coord);

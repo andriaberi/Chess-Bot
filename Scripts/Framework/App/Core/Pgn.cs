@@ -1,4 +1,4 @@
-namespace Chess.Core;
+namespace Chess.App.Core;
 
 using System.Text;
 
@@ -8,7 +8,7 @@ class Pgn {
     private const int LineLength = 80;
 
     // Result is "1-0", "0-1", "1/2-1/2", or "*" for a game still in progress
-    public static string Write(ChessEngine.Board board, string white, string black, string result) {
+    public static string Write(Engine.Board board, string white, string black, string result) {
         var pgn = new StringBuilder();
 
         void Tag(string name, string value) => pgn.AppendLine($"[{name} \"{value}\"]");
@@ -22,7 +22,7 @@ class Pgn {
         Tag("Result", result);
 
         // A game set up from another position records where it started
-        if (board.StartFen != ChessEngine.FenUtility.StandardStartFen) {
+        if (board.StartFen != Engine.FenUtility.StandardStartFen) {
             Tag("SetUp", "1");
             Tag("FEN", board.StartFen);
         }

@@ -1,8 +1,8 @@
-namespace Chess.App;
+namespace Chess.App.Players;
 
 using Chess.API;
 using Chess.Bot;
-using Chess.ChessEngine;
+using Chess.Engine;
 
 class BotPlayer : Player {
     public BotPlayer(bool isWhite) : base(isWhite, false) { }

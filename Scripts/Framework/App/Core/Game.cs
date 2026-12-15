@@ -1,25 +1,26 @@
-namespace Chess.Core;
+namespace Chess.App.Core;
 
-using Chess.UI;
+using Chess.App.Players;
+using Chess.App.UI;
 using Chess.API;
 using Chess.Bot;
-using Chess.Utility;
+using Chess.Utilities;
 using Raylib_cs;
 using System.Diagnostics.CodeAnalysis;
 
 class Game {
-    private App.Player whitePlayer;
-    private App.Player blackPlayer;
+    private Player whitePlayer;
+    private Player blackPlayer;
 
-    private ChessEngine.Board chessBoard;
+    private Engine.Board chessBoard;
 
     private Timer whiteTimer;
     private Timer blackTimer;
 
-    private Board board;
-    private Coords coord;
+    private BoardView board;
+    private BoardCoordinates coord;
     private Position position;
-    private Player player;
+    private PlayerPanel player;
     private Status gameStatus;
     private Menu menu;
     private BotInfo botInfo;
@@ -31,7 +32,7 @@ class Game {
 
     private OpeningBook openingBook;
 
-    private App.Player currentPlayer;
+    private Player currentPlayer;
 
     private bool statusCheck = true;
     private bool gameOver = false;
@@ -53,7 +54,7 @@ class Game {
     private bool CanHint => !gameOver && statusCheck && currentPlayer.IsHuman && !hintThinking;
     private bool CanResign => !gameOver && (whitePlayer.IsHuman || blackPlayer.IsHuman);
 
-    public Game(App.Player whitePlayer, App.Player blackPlayer, string fen, bool fromWhitesView) {
+    public Game(Player whitePlayer, Player blackPlayer, string fen, bool fromWhitesView) {
         menu = new Menu();
         controls = new GameControls();
         openingBook = new OpeningBook();
@@ -64,7 +65,7 @@ class Game {
     [MemberNotNull(nameof(whitePlayer), nameof(blackPlayer), nameof(currentPlayer), nameof(chessBoard), nameof(whiteTimer),
                    nameof(blackTimer), nameof(board), nameof(coord), nameof(position), nameof(player), nameof(gameStatus),
                    nameof(botInfo), nameof(evalBar), nameof(moveHistory), nameof(evalGraph), nameof(annotations))]
-    private void Reset(App.Player white, App.Player black, string fen, bool fromWhitesView) {
+    private void Reset(Player white, Player black, string fen, bool fromWhitesView) {
         whitePlayer = white;
         blackPlayer = black;
         Settings.FromWhitesView = fromWhitesView;
@@ -72,15 +73,15 @@ class Game {
         whiteTimer = new Timer(Settings.TimeLimit, Settings.Increment, true);
         blackTimer = new Timer(Settings.TimeLimit, Settings.Increment, false);
 
-        chessBoard = new ChessEngine.Board(fen);
+        chessBoard = new Engine.Board(fen);
 
         if (chessBoard.IsWhiteTurn) blackTimer.Stop();
         else whiteTimer.Stop();
 
-        board = new Board();
-        coord = new Coords();
+        board = new BoardView();
+        coord = new BoardCoordinates();
         position = new Position(chessBoard);
-        player = new Player(whitePlayer.PlayerType, blackPlayer.PlayerType);
+        player = new PlayerPanel(whitePlayer.PlayerType, blackPlayer.PlayerType);
         gameStatus = Status.None;
         botInfo = new BotInfo();
         evalBar = new EvalBar();
@@ -148,13 +149,13 @@ class Game {
     private void HandleGameAction(GameAction action) {
         switch (action) {
             case GameAction.PlayAsWhite:
-                StartNewGame(new App.HumanPlayer(true), new App.BotPlayer(false), fromWhitesView: true);
+                StartNewGame(new HumanPlayer(true), new BotPlayer(false), fromWhitesView: true);
                 break;
             case GameAction.PlayAsBlack:
-                StartNewGame(new App.BotPlayer(true), new App.HumanPlayer(false), fromWhitesView: false);
+                StartNewGame(new BotPlayer(true), new HumanPlayer(false), fromWhitesView: false);
                 break;
             case GameAction.AiVsAi:
-                StartNewGame(new App.BotPlayer(true), new App.BotPlayer(false), fromWhitesView: true);
+                StartNewGame(new BotPlayer(true), new BotPlayer(false), fromWhitesView: true);
                 break;
             case GameAction.SaveGame:
                 menu.ShowMessage($"Saved to {SaveGame()}");
@@ -185,7 +186,7 @@ class Game {
         Directory.CreateDirectory("Games");
         string path = Path.Combine("Games", $"game_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.txt");
 
-        string Name(App.Player player) => player.IsBot ? $"Bot ({Bot.Level})" : "Human";
+        string Name(Player player) => player.IsBot ? $"Bot ({Bot.Level})" : "Human";
         File.WriteAllText(path, Pgn.Write(chessBoard, Name(whitePlayer), Name(blackPlayer), result));
 
         return path;
@@ -214,7 +215,7 @@ class Game {
             if (token.IsCancellationRequested) return;
 
             // The book follows games from the standard start, so it can't be used for a game set up from another position
-            bool fromStart = chessBoard.StartFen == ChessEngine.FenUtility.StandardStartFen;
+            bool fromStart = chessBoard.StartFen == Engine.FenUtility.StandardStartFen;
             Move move = fromStart ? openingBook.GetMove(chessBoard.MovesMade) : Move.NullMove;
             if (move.IsNull) move = currentPlayer.Search(chessBoard, chessBoard.IsWhiteTurn ? whiteTimer.Time : blackTimer.Time, whiteTimer.Increment, token);
             else Bot.LastSearch = new SearchInfo(move, 0, 0, 0, 0, 0, 0, DateTime.Now, FromBook: true);
@@ -328,7 +329,7 @@ class Game {
         statusCheck = false; // Keeps the bot from starting another search
     }
 
-    private void StartNewGame(App.Player white, App.Player black, bool fromWhitesView) {
+    private void StartNewGame(Player white, Player black, bool fromWhitesView) {
         StopBackgroundWork();
         menu.Close();
         Reset(white, black, "", fromWhitesView);

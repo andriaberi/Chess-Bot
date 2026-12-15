@@ -1,7 +1,7 @@
 namespace Chess.Tests;
 
 using Chess.API;
-using Chess.ChessEngine;
+using Chess.Engine;
 using static TestHelpers;
 
 public class BoardTests {

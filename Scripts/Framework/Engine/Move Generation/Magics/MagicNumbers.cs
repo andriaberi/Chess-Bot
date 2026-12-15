@@ -1,4 +1,4 @@
-namespace Chess.ChessEngine;
+namespace Chess.Engine;
 
 static class MagicNumbers {
     // Magic numbers and shifts used for fast sliding piece (rook/bishop) move generation.
