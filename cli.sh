@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Chess Bot developer CLI, driven by the Makefile. Run `./cli.sh help` for usage.
+# Chess-Bot developer CLI, driven by the Makefile. Run `./cli.sh help` for usage.
 
 set -uo pipefail
 cd "$(dirname "$0")"
@@ -144,7 +144,7 @@ require_dotnet() {
 cmd_help() {
 	local A=$ACCENT R=$RESET B=$BOLD D=$DIM
 	cat <<EOF
-${B}Chess Bot${R} ${D}— make <command>${R}
+${B}Chess-Bot${R} ${D}— make <command>${R}
 
 ${B}Build${R}
   ${A}install${R}   Restore NuGet packages

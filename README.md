@@ -1,7 +1,8 @@
-# ♟️ Chess Bot
+# ♟️ Chess-Bot
 
-Chess Bot is a C#-based chess engine capable of playing chess against a human or another engine. It features move generation, evaluation, and an iterative deepening alpha-beta search with transposition tables and time management for real-time play,
-a desktop app to play it in, and a UCI mode for chess GUIs and engine matches.
+Chess-Bot is a C#-based chess engine capable of playing chess against a human or another engine. It features move
+generation, evaluation, and an iterative deepening alpha-beta search with transposition tables and time management for
+real-time play. It comes with a desktop app to play it in, and a UCI mode for chess GUIs and engine matches.
 
 ![alt text](<Resources/Media/Demo.png>)
 
@@ -19,7 +20,7 @@ a desktop app to play it in, and a UCI mode for chess GUIs and engine matches.
 
 # Overview
 
-ChessBot is a modular engine written in C#. It supports all chess rules, evaluates board states, and searches for optimal moves using iterative deepening with alpha-beta pruning and transposition tables.
+Chess-Bot is a modular engine written in C#. It supports all chess rules, evaluates board states, and searches for optimal moves using iterative deepening with alpha-beta pruning and transposition tables.
 
 It plays at about **1800 Elo**, measured over 120 games against strength-limited Stockfish, and searches 10+ plies
 in 3 seconds per move. Move generation runs at about **40M nodes/sec** in perft, and full search at about 3M.
@@ -90,7 +91,7 @@ Unpack one and run `Chess-Bot` (`Chess-Bot.exe` on Windows) from inside its fold
 
 2. **Clone the Repository**  
    ```bash
-   git clone https://github.com/AndriaBeridze/Chess-Bot.git
+   git clone https://github.com/andriaberi/Chess-Bot.git
    cd Chess-Bot
    ```
 
