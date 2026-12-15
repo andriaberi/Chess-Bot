@@ -34,7 +34,9 @@ version-match pipeline described in [UCI and Comparing Versions](#uci-and-compar
 * Fully legal move generation (castling, en passant, promotion), verified with perft tests
 * Bitboard architecture for high performance
 * Magic bitboards for sliding pieces (rooks, bishops, queens)
-* Iterative deepening alpha-beta with quiescence search and MVV-LVA move ordering
+* Iterative deepening alpha-beta with quiescence search
+* Move ordering by the transposition table's hash move, then MVV-LVA
+* Null-move pruning and late move reductions
 * Transposition tables to reuse prior calculations
 * Opening book for games from the standard start position
 * Time management based on the clock, increment and game phase
