@@ -4,12 +4,7 @@ using Chess.API;
 using Chess.Engine;
 
 class Evaluation {
-    // The values of the pieces
-    // Pawn = 1 Pawn
-    // Knight = 3 Pawns
-    // Bishop = 3 Pawns
-    // Rook = 5 Pawns
-    // Queen = 9 Pawns
+    // The values of the pieces, in centipawns
     // Some grandmasters suggest that bishop is slightly better than a knight, so we can adjust the values
     public const int Pawn = 100;
     public const int Knight = 300;
