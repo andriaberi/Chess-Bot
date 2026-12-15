@@ -1,4 +1,4 @@
-# ♟️ Chess-Bot
+# Chess-Bot
 
 Chess-Bot is a C#-based chess engine capable of playing chess against a human or another engine. It features move
 generation, evaluation, and an iterative deepening alpha-beta search with transposition tables and time management for
@@ -22,10 +22,17 @@ real-time play. It comes with a desktop app to play it in, and a UCI mode for ch
 
 Chess-Bot is a modular engine written in C#. It supports all chess rules, evaluates board states, and searches for optimal moves using iterative deepening with alpha-beta pruning and transposition tables.
 
-It plays at about **1800 Elo**, measured over 120 games against strength-limited Stockfish, and searches 10+ plies
+It plays at about **1950 Elo**, measured over 200 games against strength-limited Stockfish, and searches 10+ plies
 in 3 seconds per move. Move generation runs at about **40M nodes/sec** in perft, and full search at about 3M.
 Hash-move ordering, null-move pruning and late move reductions together added **+115 Elo**, measured with the
 version-match pipeline described in [UCI and Comparing Versions](#uci-and-comparing-versions).
+
+**How the rating was measured.** `make elo TC=60+0.6` played 200 games with [fastchess](https://github.com/Disservin/fastchess)
+against Stockfish 17.1 held to 1800 Elo (`UCI_LimitStrength`, `UCI_Elo=1800`, one thread, 16 MB hash), at 60 seconds
+plus 0.6 seconds a move, the time control Stockfish's ratings are calibrated at. Both sides played the same random
+openings from `Resources/Openings/Match.epd`, once with each color. Chess-Bot scored 70% (135 wins, 55 losses,
+10 draws), +147 ± 54 Elo over Stockfish: a rating of about 1950, somewhere between 1890 and 2000 at 95% confidence.
+Stockfish's limited ratings are anchored to the CCRL 40/4 list, so the number is on that scale, not FIDE's.
 
 # Features
 
@@ -121,6 +128,7 @@ Run `make` on its own to see every command:
 | `make check` | Build everything and test (what CI runs) |
 | `make format` | Fix whitespace to match `.editorconfig` |
 | `make match` | Play two versions of the bot against each other (`OLD=v1.0.0`, optional `NEW=`, `GAMES=`, `TC=`) |
+| `make elo` | Rate the bot against Stockfish held to a set strength (optional `ELO=1800`, `GAMES=`, `TC=`; needs Stockfish) |
 
 Without `make`, use `dotnet run -c Release` and `dotnet test -c Release`.
 
