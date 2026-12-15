@@ -161,10 +161,12 @@ ${B}Test${R}
 
 ${B}Engine${R}
   ${A}match${R}     Play two versions against each other
+  ${A}elo${R}       Rate the bot against strength-limited Stockfish
 
 ${D}Without RID, publish opens a picker.${R}
 ${D}match OLD=v1.2026.1027.1 plays your working tree against that release; NEW=<version> picks another side,
-GAMES=200 and TC=10+0.1 set the length. Needs fastchess or cutechess-cli on PATH.${R}
+GAMES=200 and TC=10+0.1 set the length. Needs fastchess or cutechess-cli on PATH.
+elo plays your working tree against Stockfish held to ELO=1800; GAMES and TC as for match. Also needs Stockfish.${R}
 EOF
 }
 
@@ -322,18 +324,11 @@ cmd_match() {
 	require_dotnet
 	local old=${1:-} new=${2:-} runner
 	local games=${GAMES:-200} tc=${TC:-10+0.1}
-	local concurrency=$(( $(nproc 2>/dev/null || echo 2) / 2 ))
-	(( concurrency < 1 )) && concurrency=1
 
 	if [[ -z $old ]]; then
 		fail "Name the version to play against, e.g. make match OLD=v1.2026.1027.1"; exit 1
 	fi
-	if command -v fastchess >/dev/null; then runner=fastchess
-	elif command -v cutechess-cli >/dev/null; then runner=cutechess-cli
-	else
-		fail "Needs fastchess (https://github.com/Disservin/fastchess) or cutechess-cli (https://github.com/cutechess/cutechess) on PATH"
-		exit 1
-	fi
+	runner=$(match_runner) || exit 1
 
 	match_build "$old" old || exit 1
 	if [[ -n $new ]]; then
@@ -347,29 +342,105 @@ cmd_match() {
 	local old_name new_name
 	old_name="$(match_engine_name "$MATCH_DIR/old") (old)"
 	new_name="$(match_engine_name "$MATCH_DIR/new") (new)"
-	local pgn=$MATCH_DIR/games.pgn
-	rm -f "$pgn"
+	local log=$MATCH_DIR/match.log
 
-	note "$new_name vs $old_name: $games games at $tc, $concurrency at a time, with $runner"
-	rule
-	local args=(
-		-engine "cmd=$MATCH_DIR/new/Chess-Bot" "name=$new_name"
-		-engine "cmd=$MATCH_DIR/old/Chess-Bot" "name=$old_name"
-	)
-	if [[ $runner == fastchess ]]; then
-		args+=(-each proto=uci args=--uci "tc=$tc" -pgnout "file=$pgn")
+	note "$new_name vs $old_name: $games games at $tc, $(match_concurrency) at a time, with $runner"
+	match_play "$runner" "$log" "$MATCH_DIR/games.pgn" "$games" "$tc" \
+		-engine "cmd=$MATCH_DIR/new/Chess-Bot" "name=$new_name" "$(match_bot_arg "$runner")" \
+		-engine "cmd=$MATCH_DIR/old/Chess-Bot" "name=$old_name" "$(match_bot_arg "$runner")"
+	match_verdict "$log" "$games"
+}
+
+# elo — plays the working tree against Stockfish held to a set rating (UCI_LimitStrength) and turns the score
+# into a rating for the bot: Stockfish's rating plus the Elo difference, with the runner's 95% range.
+# ELO sets Stockfish's rating (default 1800), GAMES and TC the length. Stockfish's ratings are calibrated
+# at 60+0.6 against the CCRL 40/4 list, so TC=60+0.6 gives the most faithful number; shorter is quicker.
+cmd_elo() {
+	require_dotnet
+	local games=${GAMES:-200} tc=${TC:-10+0.1} sf_elo=${ELO:-1800} stockfish=${STOCKFISH:-stockfish} runner range
+	runner=$(match_runner) || exit 1
+	if ! command -v "$stockfish" >/dev/null; then
+		fail "Needs Stockfish on PATH (e.g. sudo apt install stockfish), or STOCKFISH=<path>"; exit 1
+	fi
+
+	# The ratings this Stockfish accepts, e.g. "1320 3190"
+	range=$(printf 'uci\nquit\n' | "$stockfish" | sed -nE 's/^option name UCI_Elo type spin .*min ([0-9]+) max ([0-9]+).*/\1 \2/p')
+	if [[ -z $range ]]; then
+		fail "$stockfish has no UCI_Elo option, so its strength can't be limited"; exit 1
+	fi
+	read -r min max <<<"$range"
+	if ! [[ $sf_elo =~ ^[0-9]+$ ]] || (( sf_elo < min || sf_elo > max )); then
+		fail "ELO must be between $min and $max for this Stockfish"; exit 1
+	fi
+
+	step "Building the working tree" "Built the working tree $DIM→ $MATCH_DIR/new/$RESET" \
+		dotnet build "$PROJECT" -c Release -nologo -o "$MATCH_DIR/new" || exit 1
+
+	local bot_name sf_name log=$MATCH_DIR/elo.log
+	bot_name=$(match_engine_name "$MATCH_DIR/new")
+	sf_name="$(printf 'uci\nquit\n' | "$stockfish" | sed -n 's/^id name //p') at $sf_elo"
+
+	note "$bot_name vs $sf_name: $games games at $tc, $(match_concurrency) at a time, with $runner"
+	match_play "$runner" "$log" "$MATCH_DIR/elo.pgn" "$games" "$tc" \
+		-engine "cmd=$MATCH_DIR/new/Chess-Bot" "name=$bot_name" "$(match_bot_arg "$runner")" \
+		-engine "cmd=$stockfish" "name=$sf_name" option.Threads=1 option.Hash=16 \
+			option.UCI_LimitStrength=true "option.UCI_Elo=$sf_elo"
+
+	local elo margin
+	read -r elo margin < <(sed -nE 's/^Elo( difference)?: *([-+0-9.a-z]+) *\+\/- *([-+0-9.a-z]+).*/\2 \3/p' "$log" | tail -n 1)
+	if [[ -z $elo ]]; then
+		note "No result yet; the match may have been stopped before any game finished"
+	elif [[ $elo == -inf* ]]; then
+		fail "${BOLD}Lost every game: well below $sf_elo. Try a lower ELO (at least $min)$RESET"
+	elif [[ $elo == inf* ]]; then
+		ok "${BOLD}Won every game: well above $sf_elo. Try a higher ELO$RESET"
 	else
-		args+=(-each proto=uci arg=--uci "tc=$tc" -pgnout "$pgn")
+		ok "$BOLD$(awk -v sf="$sf_elo" -v elo="$elo" -v m="$margin" -v games="$games" -v tc="$tc" 'BEGIN {
+			if (m !~ /^[0-9.]+$/) range = "too few games for a range"
+			else range = sprintf("somewhere between %d and %d", sf + elo - m, sf + elo + m)
+			printf "Rated about %d (%s) over %d games at %s against %d-rated Stockfish\n", sf + elo, range, games, tc, sf }')$RESET"
+	fi
+}
+
+# match_runner — prints the match runner on PATH, fastchess or cutechess-cli.
+match_runner() {
+	if command -v fastchess >/dev/null; then echo fastchess
+	elif command -v cutechess-cli >/dev/null; then echo cutechess-cli
+	else
+		fail "Needs fastchess (https://github.com/Disservin/fastchess) or cutechess-cli (https://github.com/cutechess/cutechess) on PATH"
+		return 1
+	fi
+}
+
+match_concurrency() {
+	local n=$(( $(nproc 2>/dev/null || echo 2) / 2 ))
+	echo $(( n < 1 ? 1 : n ))
+}
+
+# match_bot_arg RUNNER — the engine setting that starts the bot in UCI mode; the runners spell it differently.
+match_bot_arg() {
+	[[ $1 == fastchess ]] && echo args=--uci || echo arg=--uci
+}
+
+# match_play RUNNER LOG PGN GAMES TC ENGINE_ARGS... — plays the match from the same random openings with each color
+# (-repeat), so the result measures the engines, not the openings.
+match_play() {
+	local runner=$1 log=$2 pgn=$3 games=$4 tc=$5; shift 5
+	rm -f "$pgn"
+	rule
+	local args=("$@")
+	if [[ $runner == fastchess ]]; then
+		args+=(-each proto=uci "tc=$tc" -pgnout "file=$pgn")
+	else
+		args+=(-each proto=uci "tc=$tc" -pgnout "$pgn")
 	fi
 	args+=(
 		-openings file=Resources/Openings/Match.epd format=epd order=random
-		-repeat -games 2 -rounds $(( (games + 1) / 2 )) -concurrency "$concurrency"
+		-repeat -games 2 -rounds $(( (games + 1) / 2 )) -concurrency "$(match_concurrency)"
 	)
-	local log=$MATCH_DIR/match.log
 	"$runner" "${args[@]}" | tee "$log"
 	rule
 	ok "Games saved $DIM→ $pgn$RESET"
-	match_verdict "$log" "$games"
 }
 
 # match_verdict LOG GAMES — the final result in plain words: whether the new version is stronger, weaker,
@@ -431,6 +502,6 @@ match_engine_name() {
 }
 
 case ${1:-help} in
-	help|install|build|run|publish|clean|test|perft|check|format|match) cmd=$1; shift; "cmd_$cmd" "$@" ;;
+	help|install|build|run|publish|clean|test|perft|check|format|match|elo) cmd=$1; shift; "cmd_$cmd" "$@" ;;
 	*) fail "Unknown command '$1'"; printf '\n' >&2; cmd_help >&2; exit 1 ;;
 esac
