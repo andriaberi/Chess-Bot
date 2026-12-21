@@ -43,6 +43,11 @@ class Bot {
     // Called after every completed iteration, on the searching thread; the UCI mode reports each one as an info line
     public static Action<SearchInfo>? IterationCompleted;
 
+    // Quiet moves that caused a beta cutoff: two per ply (killers), and a score per side, source and target (history)
+    const int MaxPly = 256;
+    static readonly Move[,] killers = new Move[MaxPly, 2];
+    static readonly int[,,] history = new int[2, 64, 64];
+
     public static Move CurrentBestMove = Move.NullMove;
     public static Move OverallBestMove = Move.NullMove;
 
@@ -68,6 +73,8 @@ class Bot {
 
         int depthSearched = 0, eval = 0;
         // The transposition table is kept between moves, since its entries stay valid; a new game clears it
+        Array.Clear(killers);
+        Array.Clear(history);
 
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         SearchInfo info = new SearchInfo(Move.NullMove, 0, 0, 0, 0, 0, timeLimitSeconds, DateTime.Now, Thinking: true);
@@ -193,7 +200,7 @@ class Bot {
         Move hashMove = TranspositionTable.TryProbe(board.ZobristKey, out HashEntry entry) ? entry.Move : Move.NullMove;
 
         List<Move> moves = MoveGenerator.GenerateMoves(board);
-        Order(moves, board, hashMove);
+        Order(moves, board, hashMove, ply);
 
         if (moves.Count == 0) {
             if (MoveHelper.IsInCheck(board, board.IsWhiteTurn)) {
@@ -228,6 +235,14 @@ class Bot {
             if (SearchCancelled) return 0;
 
             if (eval >= beta) {
+                if (quiet && ply < MaxPly) {
+                    if (killers[ply, 0] != move) {
+                        killers[ply, 1] = killers[ply, 0];
+                        killers[ply, 0] = move;
+                    }
+                    int side = board.IsWhiteTurn ? 0 : 1;
+                    history[side, move.Source, move.Target] = Math.Min(history[side, move.Source, move.Target] + depth * depth, 1 << 20);
+                }
                 TranspositionTable.RecordHash(board, depth, beta, HashFlag.Beta, move, ply);
                 return beta;
             }
@@ -291,14 +306,15 @@ class Bot {
     }
 
     // Orders moves to improve alpha-beta efficiency
-    public static void Order(List<Move> moves, Board board, Move hashMove = default) {
+    // ply is -1 in quiescence search, which has no quiet moves to rank by killers and history
+    public static void Order(List<Move> moves, Board board, Move hashMove = default, int ply = -1) {
         // Squares attacked by the opponent are the same for every move, so compute them once
         Bitboard unsafeSquares = MoveHelper.GetUnsafeSquares(board, board.IsWhiteTurn);
 
         Move[] sorted = moves.ToArray();
         int[] scores = new int[sorted.Length];
         for (int i = 0; i < sorted.Length; i++)
-            scores[i] = -(!hashMove.IsNull && sorted[i] == hashMove ? PositiveInfinity : Score(sorted[i], board, unsafeSquares));
+            scores[i] = -(!hashMove.IsNull && sorted[i] == hashMove ? PositiveInfinity : Score(sorted[i], board, unsafeSquares, ply));
 
         Array.Sort(scores, sorted); // Ascending on negated scores = best move first
         moves.Clear();
@@ -306,7 +322,7 @@ class Bot {
     }
 
     // Heuristic move scoring for ordering
-    public static int Score(Move move, Board board, Bitboard unsafeSquares) {
+    public static int Score(Move move, Board board, Bitboard unsafeSquares, int ply = -1) {
         if (move == OverallBestMove) return PositiveInfinity; // Prioritize best move found in previous iterations
 
         int score = 0;
@@ -321,6 +337,13 @@ class Bot {
         // Promote earlier
         if (move.IsPromotion)
             score += pieceValue[move.PromotingTo];
+
+        // Quiet moves: killers just below even captures, the rest by history (capped below the killer bonus)
+        if (capturedPiece == Piece.None && !move.IsPromotion && ply >= 0 && ply < MaxPly) {
+            if (move == killers[ply, 0]) score += 8000;
+            else if (move == killers[ply, 1]) score += 7000;
+            else score += Math.Min(history[board.IsWhiteTurn ? 0 : 1, move.Source, move.Target] / 16, 6000);
+        }
 
         // Discourage moving into danger
         if (unsafeSquares.Contains(move.Target))
