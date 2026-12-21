@@ -65,6 +65,7 @@ class Uci {
             case "ucinewgame":
                 StopSearch();
                 board = new Board("");
+                TranspositionTable.Clear();
                 break;
             case "position":
                 StopSearch();

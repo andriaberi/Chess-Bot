@@ -67,7 +67,7 @@ class Bot {
         searchToken = searchTimer.Token;
 
         int depthSearched = 0, eval = 0;
-        TranspositionTable.Clear();
+        // The transposition table is kept between moves, since its entries stay valid; a new game clears it
 
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
         SearchInfo info = new SearchInfo(Move.NullMove, 0, 0, 0, 0, 0, timeLimitSeconds, DateTime.Now, Thinking: true);

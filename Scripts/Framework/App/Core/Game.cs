@@ -69,6 +69,7 @@ class Game {
         whitePlayer = white;
         blackPlayer = black;
         Settings.FromWhitesView = fromWhitesView;
+        TranspositionTable.Clear();
 
         whiteTimer = new Timer(Settings.TimeLimit, Settings.Increment, true);
         blackTimer = new Timer(Settings.TimeLimit, Settings.Increment, false);
