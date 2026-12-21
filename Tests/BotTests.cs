@@ -63,6 +63,16 @@ public class BotTests {
         Assert.Equal(0, Chess.Bot.Evaluation.Evaluate(new Board(fen)));
     }
 
+    // Each position and its mirror (ranks flipped, colors swapped) must score the same for the side to move
+    [Theory]
+    [InlineData("r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3", "rnbqkb1r/pppp1ppp/5n2/4p3/4P3/2N5/PPPP1PPP/R1BQKBNR b KQkq - 2 3")]
+    [InlineData("8/3k4/8/2P5/8/8/5K2/8 w - - 0 1", "8/5k2/8/8/2p5/8/3K4/8 b - - 0 1")]
+    public void Evaluate_IsSymmetricBetweenColors(string fen, string mirrored) {
+        int eval = Chess.Bot.Evaluation.Evaluate(new Board(fen));
+        Assert.NotEqual(0, eval);
+        Assert.Equal(eval, Chess.Bot.Evaluation.Evaluate(new Board(mirrored)));
+    }
+
     [Fact]
     public void Evaluate_FavorsBishopAndKnightAgainstABareKing() {
         Assert.True(Chess.Bot.Evaluation.Evaluate(new Board("4k3/8/8/8/8/2BN4/8/4K3 w - - 0 1")) > 0);
