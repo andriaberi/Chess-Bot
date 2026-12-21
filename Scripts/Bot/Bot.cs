@@ -22,14 +22,9 @@ class Bot {
     const int Checkmate = -1000000;
     const int MaxMatePly = 1000; // Scores within this many plies of checkmate are mate scores
 
-    // Piece values used for move ordering (not evaluation)
-    static readonly Dictionary<int, int> pieceValue = new() {
-        { Piece.Pawn, Evaluation.Pawn },
-        { Piece.Knight, Evaluation.Knight },
-        { Piece.Bishop, Evaluation.Bishop },
-        { Piece.Rook, Evaluation.Rook },
-        { Piece.Queen, Evaluation.Queen },
-        { Piece.King, PositiveInfinity }
+    // Piece values used for move ordering and delta pruning (not evaluation), indexed by piece type
+    static readonly int[] pieceValue = {
+        0, Evaluation.Pawn, Evaluation.Knight, Evaluation.Bishop, Evaluation.Rook, Evaluation.Queen, PositiveInfinity
     };
 
     static double timeLimitSeconds;
@@ -295,16 +290,20 @@ class Bot {
         nodes++;
 
         // No repetition check: every move here is a capture, so no position can come back
-        int eval = Evaluation.Evaluate(board);
-        if (eval >= beta) return beta;
-        alpha = Math.Max(alpha, eval);
+        int standPat = Evaluation.Evaluate(board);
+        if (standPat >= beta) return beta;
+        alpha = Math.Max(alpha, standPat);
 
         List<Move> moves = MoveGenerator.GenerateCaptureMoves(board);
         Order(moves, board);
 
         foreach (Move move in moves) {
+            // Delta pruning: a capture that can't lift the score to alpha even with a margin isn't worth searching
+            int captured = move.IsEnPassant ? Piece.Pawn : board.Square[move.Target].Type;
+            if (!move.IsPromotion && standPat + pieceValue[captured] + 200 <= alpha) continue;
+
             board.MakeMove(move);
-            eval = -QuiescenceSearch(board, -beta, -alpha);
+            int eval = -QuiescenceSearch(board, -beta, -alpha);
             board.UnmakeMove(move);
 
             if (SearchCancelled) return 0;
