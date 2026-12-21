@@ -22,16 +22,16 @@ real-time play. It comes with a desktop app to play it in, and a UCI mode for ch
 
 Chess-Bot is a modular engine written in C#. It supports all chess rules, evaluates board states, and searches for optimal moves using iterative deepening with alpha-beta pruning and transposition tables.
 
-It plays at about **1950 Elo**, measured over 200 games against strength-limited Stockfish, and searches 10+ plies
+It plays at about **2535 Elo**, measured over 200 games against strength-limited Stockfish, and searches 10+ plies
 in 3 seconds per move. Move generation runs at about **40M nodes/sec** in perft, and full search at about 3M.
 Hash-move ordering, null-move pruning and late move reductions together added **+115 Elo**, measured with the
 version-match pipeline described in [UCI and Comparing Versions](#uci-and-comparing-versions).
 
-**How the rating was measured.** `make elo TC=60+0.6` played 200 games with [fastchess](https://github.com/Disservin/fastchess)
-against Stockfish 17.1 held to 1800 Elo (`UCI_LimitStrength`, `UCI_Elo=1800`, one thread, 16 MB hash), at 60 seconds
+**How the rating was measured.** `make elo TC=60+0.6 ELO=2300` played 200 games with [fastchess](https://github.com/Disservin/fastchess)
+against Stockfish 17.1 held to 2300 Elo (`UCI_LimitStrength`, `UCI_Elo=2300`, one thread, 16 MB hash), at 60 seconds
 plus 0.6 seconds a move, the time control Stockfish's ratings are calibrated at. Both sides played the same random
-openings from `Resources/Openings/Match.epd`, once with each color. Chess-Bot scored 70% (135 wins, 55 losses,
-10 draws), +147 ± 54 Elo over Stockfish: a rating of about 1950, somewhere between 1890 and 2000 at 95% confidence.
+openings from `Resources/Openings/Match.epd`, once with each color. Chess-Bot scored 79.5% (154 wins, 36 losses,
+10 draws), +235 ± 56 Elo over Stockfish: a rating of about 2535, somewhere between 2479 and 2591 at 95% confidence.
 Stockfish's limited ratings are anchored to the CCRL 40/4 list, so the number is on that scale, not FIDE's.
 
 # Features
@@ -41,10 +41,11 @@ Stockfish's limited ratings are anchored to the CCRL 40/4 list, so the number is
 * Fully legal move generation (castling, en passant, promotion), verified with perft tests
 * Bitboard architecture for high performance
 * Magic bitboards for sliding pieces (rooks, bishops, queens)
-* Iterative deepening alpha-beta with quiescence search
-* Move ordering by the transposition table's hash move, then MVV-LVA
-* Null-move pruning and late move reductions
-* Transposition tables to reuse prior calculations
+* Iterative deepening alpha-beta with quiescence search and check extensions
+* Move ordering by the transposition table's hash move, MVV-LVA, killer moves and history
+* Null-move pruning, reverse futility pruning, delta pruning and late move reductions
+* Tapered evaluation with PeSTO piece-square tables, pawn structure and the bishop pair
+* Transposition table kept across moves to reuse prior calculations
 * Opening book for games from the standard start position
 * Time management based on the clock, increment and game phase
 * Three difficulty levels: Easy, Medium and Hard
@@ -68,7 +69,7 @@ Stockfish's limited ratings are anchored to the CCRL 40/4 list, so the number is
 | `MoveGenerator`      | Generates legal and pseudo-legal moves using bitboards           |
 | `MagicNumbers`       | Precomputed constants for fast sliding piece move calculation    |
 | `Bot`                | Implements search algorithms, time management, and move decisions|
-| `Evaluation`         | Performs static position evaluation with piece-square tables     |
+| `Evaluation`         | Scores positions: tapered piece-square tables and pawn structure |
 | `TranspositionTable` | Caches positions for faster repeated state lookups               |
 | `OpeningBook`        | Database of grandmaster openings to guide early-game decisions   |
 | `Arbiter`            | Decides when a game is over and why (mate, draws, time)          |
