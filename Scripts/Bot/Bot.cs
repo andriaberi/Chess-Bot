@@ -309,16 +309,15 @@ class Bot {
     // ply is -1 in quiescence search, which has no quiet moves to rank by killers and history
     public static void Order(List<Move> moves, Board board, Move hashMove = default, int ply = -1) {
         // Squares attacked by the opponent are the same for every move, so compute them once
-        Bitboard unsafeSquares = MoveHelper.GetUnsafeSquares(board, board.IsWhiteTurn);
+        // Skipped in quiescence search, where captures are ordered well enough by MVV-LVA alone
+        Bitboard unsafeSquares = ply >= 0 ? MoveHelper.GetUnsafeSquares(board, board.IsWhiteTurn) : Bitboard.Null;
 
-        Move[] sorted = moves.ToArray();
-        int[] scores = new int[sorted.Length];
+        Span<Move> sorted = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(moves);
+        Span<int> scores = stackalloc int[sorted.Length];
         for (int i = 0; i < sorted.Length; i++)
             scores[i] = -(!hashMove.IsNull && sorted[i] == hashMove ? PositiveInfinity : Score(sorted[i], board, unsafeSquares, ply));
 
-        Array.Sort(scores, sorted); // Ascending on negated scores = best move first
-        moves.Clear();
-        moves.AddRange(sorted);
+        scores.Sort(sorted); // Ascending on negated scores = best move first
     }
 
     // Heuristic move scoring for ordering
