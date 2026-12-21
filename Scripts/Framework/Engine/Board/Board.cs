@@ -105,10 +105,11 @@ class Board {
         ZobristKey = PastZobristKeys[^1];
     }
 
+    // Positions before the last capture or pawn move can't come back, so only the ones since then are counted
     public int CountZobristKeys(ulong zobristKey) {
         int count = 0;
-        foreach (ulong key in PastZobristKeys) {
-            if (key == zobristKey) count++;
+        for (int i = PastZobristKeys.Count - 1; i >= Math.Max(0, PastZobristKeys.Count - 1 - HalfMoveClock); i--) {
+            if (PastZobristKeys[i] == zobristKey) count++;
         }
         return count;
     }

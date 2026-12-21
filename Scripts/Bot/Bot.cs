@@ -159,7 +159,8 @@ class Bot {
         if (SearchCancelled) return 0;
         nodes++;
 
-        if (board.CountZobristKeys(board.ZobristKey) >= 3) return 0; // Threefold repetition draw
+        // A repeat inside the search is scored as a draw: whatever forced it once can force it again
+        if (!firstCall && board.CountZobristKeys(board.ZobristKey) >= 2) return 0;
 
         int hashF = HashFlag.Alpha;
 
@@ -267,8 +268,7 @@ class Bot {
         if (SearchCancelled) return 0;
         nodes++;
 
-        if (board.CountZobristKeys(board.ZobristKey) >= 3) return 0; // Threefold repetition draw
-
+        // No repetition check: every move here is a capture, so no position can come back
         int eval = Evaluation.Evaluate(board);
         if (eval >= beta) return beta;
         alpha = Math.Max(alpha, eval);
