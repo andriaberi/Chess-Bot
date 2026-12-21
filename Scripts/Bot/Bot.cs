@@ -77,6 +77,8 @@ class Bot {
 
         for (int depth = 1; depth <= maxDepth; depth++) {
             if (SearchCancelled) break;
+            // The next depth takes several times longer than the last, so it rarely finishes past half the budget
+            if (depth > 1 && stopwatch.Elapsed.TotalSeconds > timeLimitSeconds / 2) break;
 
             CurrentBestMove = Move.NullMove;
             depthSearched = depth;
@@ -361,28 +363,17 @@ class Bot {
         return score;
     }
 
-    // Dynamic time allocation based on game phase and time left
+    // Dynamic time allocation based on game phase and time left: an even share of the clock over the moves expected
+    // to remain. Without a clock (infinite time left) a move takes at most NoClockTime
     public static double GetThinkTime(Board board, double timeLeft) {
         const double MinTime = 0.05;
-        const double MaxTime = 3.0;
+        const double NoClockTime = 3.0;
+        if (double.IsPositiveInfinity(timeLeft)) return NoClockTime;
 
-        int pieceCount = 0;
-        foreach (var square in board.Square) {
-            if (square.Type != Piece.None) pieceCount++;
-        }
+        int pieceCount = board.Occupied.Count();
+        int estimatedMovesRemaining = pieceCount < 12 ? 20 : pieceCount > 24 ? 40 : 30;
 
-        int estimatedMovesRemaining = 30;
-        if (pieceCount < 12) estimatedMovesRemaining = 20;
-        else if (pieceCount > 24) estimatedMovesRemaining = 40;
-
-        double flexibilityMultiplier = 1.0;
-        if (timeLeft > 60) flexibilityMultiplier = 1.5;
-        else if (timeLeft < 10) flexibilityMultiplier = 0.5;
-
-        double thinkTime = timeLeft / estimatedMovesRemaining * flexibilityMultiplier;
-
-        // Divide by 10 to preserve a buffer for future moves
-        return Math.Clamp(thinkTime / 10, MinTime, MaxTime);
+        return Math.Max(timeLeft / estimatedMovesRemaining, MinTime);
     }
 }
 
