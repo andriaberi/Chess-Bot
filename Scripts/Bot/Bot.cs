@@ -171,6 +171,7 @@ class Bot {
 
         int hashF = HashFlag.Alpha;
         bool inCheck = MoveHelper.IsInCheck(board, board.IsWhiteTurn);
+        bool pvNode = beta - alpha > 1;
 
         // Check extension: a check is searched a ply deeper, so forcing lines aren't cut off at the horizon
         if (inCheck && ply < MaxPly / 2) depth++;
@@ -186,6 +187,13 @@ class Bot {
         }
 
         if (depth == 0) return QuiescenceSearch(board, alpha, beta);
+
+        // Reverse futility pruning: near the horizon, a position so far above beta that a margin per ply can't
+        // bring it back down is cut off without searching
+        if (!pvNode && !inCheck && depth <= 6 && !IsMateScore(beta)) {
+            int staticEval = Evaluation.Evaluate(board);
+            if (staticEval - 80 * depth >= beta) return beta;
+        }
 
         // Null-move pruning: if passing the turn to a shallower search still holds beta, a real move almost surely would too
         // Not in check (passing would be illegal), and not without pieces, where passing can beat every move (zugzwang)
