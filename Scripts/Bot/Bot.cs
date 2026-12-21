@@ -170,6 +170,10 @@ class Bot {
         if (!firstCall && board.CountZobristKeys(board.ZobristKey) >= 2) return 0;
 
         int hashF = HashFlag.Alpha;
+        bool inCheck = MoveHelper.IsInCheck(board, board.IsWhiteTurn);
+
+        // Check extension: a check is searched a ply deeper, so forcing lines aren't cut off at the horizon
+        if (inCheck && ply < MaxPly / 2) depth++;
 
         // Probe transposition table for prior result
         int? val = TranspositionTable.ProbeHash(board, depth, alpha, beta, ply);
@@ -185,8 +189,7 @@ class Bot {
 
         // Null-move pruning: if passing the turn to a shallower search still holds beta, a real move almost surely would too
         // Not in check (passing would be illegal), and not without pieces, where passing can beat every move (zugzwang)
-        if (allowNull && !firstCall && depth >= 3 && !IsMateScore(beta) && HasPieces(board)
-            && !MoveHelper.IsInCheck(board, board.IsWhiteTurn)) {
+        if (allowNull && !firstCall && !inCheck && depth >= 3 && !IsMateScore(beta) && HasPieces(board)) {
             int reduction = depth > 6 ? 3 : 2;
             int enPassantSquare = board.MakeNullMove();
             int nullEval = -Search(board, Math.Max(depth - 1 - reduction, 0), -beta, -beta + 1, ply + 1, allowNull: false);
@@ -203,7 +206,7 @@ class Bot {
         Order(moves, board, hashMove, ply);
 
         if (moves.Count == 0) {
-            if (MoveHelper.IsInCheck(board, board.IsWhiteTurn)) {
+            if (inCheck) {
                 return Checkmate + ply; // Mate found, a quicker mate scores further from zero
             }
             return 0; // Stalemate
@@ -211,7 +214,7 @@ class Bot {
 
         Move bestMoveThisPosition = Move.NullMove;
 
-        bool canReduce = depth >= 3 && !MoveHelper.IsInCheck(board, board.IsWhiteTurn);
+        bool canReduce = depth >= 3 && !inCheck;
 
         for (int i = 0; i < moves.Count; i++) {
             Move move = moves[i];
