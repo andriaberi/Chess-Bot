@@ -29,7 +29,7 @@ version-match pipeline described in [UCI and Comparing Versions](#uci-and-compar
 
 **How the rating was measured.** `make elo TC=60+0.6 ELO=2300` played 200 games with [fastchess](https://github.com/Disservin/fastchess)
 against Stockfish 17.1 held to 2300 Elo (`UCI_LimitStrength`, `UCI_Elo=2300`, one thread, 16 MB hash), at 60 seconds
-plus 0.6 seconds a move, the time control Stockfish's ratings are calibrated at. Both sides played the same random
+plus 0.6 seconds a move. Both sides played the same random
 openings from `Resources/Openings/Match.epd`, once with each color. Chess-Bot scored 79.5% (154 wins, 36 losses,
 10 draws), +235 ± 56 Elo over Stockfish: a rating of about 2535, somewhere between 2479 and 2591 at 95% confidence.
 Stockfish's limited ratings are anchored to the CCRL 40/4 list, so the number is on that scale, not FIDE's.
